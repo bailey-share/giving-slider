@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>giving-slider demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; padding: 48px 24px; background: #f4f6fb; font-family: Rubik, system-ui, sans-serif; }
+    main { max-width: 1240px; margin: 0 auto; }
+    .log { margin-top: 32px; color: #4b5279; font-size: 14px; }
+  </style>
+  <script src="src/giving-slider.js" defer></script>
+</head>
+<body>
+  <main>
+    <giving-slider
+      min="10" max="1000" step="5" value="520"
+      presets="10,50,100,300,500"
+      source-label="Estimates from Robin's holiday letter"
+      box-caption="Each box = 1,000 lb of food"
+      boxes-per-dollar="0.1"
+      truck-label="FeedHalton"
+      donate-url="https://example.org/donate?amount={amount}">
+      <giving-stat per-dollar="2" format="currency" highlight>for Halton, with the match</giving-stat>
+      <giving-stat per-dollar="100">pounds of food delivered</giving-stat>
+      <giving-stat per-dollar="0.02" decimals="1">half-days of truck driving</giving-stat>
+      <giving-stat per-dollar="0.2">days of three meals for one person</giving-stat>
+    </giving-slider>
+    <p class="log" id="log">Drag the slider or pick an amount.</p>
+  </main>
+  <script>
+    // Demo only: show the events the component fires, and keep the give button on this page.
+    var slider = document.querySelector('giving-slider');
+    var log = document.getElementById('log');
+    slider.addEventListener('giving-change', function (e) {
+      if (e.detail.committed) log.textContent = 'giving-change: ' + e.detail.formatted;
+    });
+    slider.addEventListener('giving-donate', function (e) {
+      e.preventDefault();
+      log.textContent = 'giving-donate: would go to ' + e.detail.url;
+    });
+  </script>
+</body>
+</html>

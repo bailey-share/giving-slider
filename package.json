@@ -1,0 +1,9 @@
+{
+  "name": "giving-slider",
+  "version": "0.1.0",
+  "description": "A drop-in donation slider web component that shows the impact of a gift.",
+  "main": "src/giving-slider.js",
+  "files": ["src"],
+  "keywords": ["donation", "slider", "web-component", "nonprofit", "giving"],
+  "private": true
+}
