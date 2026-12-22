@@ -1,3 +1,3 @@
-# visual-slider
+# giving-slider
 
 Work in progress.
