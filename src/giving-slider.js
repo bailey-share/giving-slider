@@ -63,13 +63,26 @@
 /* ---------- left: controls ---------- */
 .controls { background: var(--gs-cream); padding: 40px 40px 44px; }
 .headline { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 0; }
-.amount {
-  font-size: clamp(52px, 8cqi, 88px); font-weight: 900; line-height: 1;
-  letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+.amount-wrap {
+  position: relative; display: inline-flex; align-items: baseline;
+  font-size: calc(clamp(52px, 8cqi, 88px) * var(--gs-shrink, 1)); font-weight: 900; line-height: 1;
+  letter-spacing: -0.02em; font-variant-numeric: tabular-nums; cursor: text;
+  border-bottom: 4px dashed color-mix(in srgb, var(--gs-navy) 25%, transparent); padding-bottom: 2px;
+  transition: border-color .15s ease;
 }
+.amount-wrap:hover { border-bottom-color: color-mix(in srgb, var(--gs-navy) 55%, transparent); }
+.amount-wrap:focus-within { border-bottom-color: var(--gs-navy); border-bottom-style: solid; }
+.amount, .mirror {
+  font: inherit; letter-spacing: inherit; font-variant-numeric: inherit; color: inherit;
+  padding: 0; margin: 0; border: 0;
+}
+.amount { width: 2ch; min-width: 1ch; background: transparent; outline: none; caret-color: var(--gs-navy); }
+.mirror { position: absolute; visibility: hidden; white-space: pre; left: 0; top: 0; }
+.hint { margin: 10px 0 0; font-size: 15px; font-weight: 600; color: var(--gs-muted); min-height: 1.4em; }
+.hint:empty { margin: 0; min-height: 0; }
 .amount-caption { font-size: 26px; font-weight: 600; color: var(--gs-muted); }
 
-.slider { margin: 36px 0 28px; }
+.slider { margin: 30px 0 28px; }
 input[type=range] {
   -webkit-appearance: none; appearance: none;
   width: 100%; height: 24px; margin: 0; background: transparent; cursor: pointer;
@@ -214,6 +227,25 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
 .scene-farm.driving .chick:nth-of-type(3) { animation-delay: .26s; }
 .scene-farm.acting .hen { animation: gs-peck .3s ease-in-out 4; transform-origin: 30% 100%; }
 
+/* ---------- celebration (gift typed beyond the slider) ---------- */
+.celebrate { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
+.confetti {
+  position: absolute; left: 50%; top: 38%; width: 10px; height: 14px; border-radius: 2px;
+  background: var(--c); opacity: 0;
+  animation: gs-confetti 1.6s cubic-bezier(.2,.7,.4,1) var(--d) forwards;
+}
+.confetti.round { border-radius: 50%; width: 11px; height: 11px; }
+.toast {
+  position: absolute; left: 50%; top: 42%; z-index: 4; margin: 0; pointer-events: none;
+  font-size: 22px; font-weight: 800; white-space: nowrap; color: var(--gs-navy);
+  background: var(--gs-yellow); border: 3px solid var(--gs-navy); border-radius: 999px;
+  padding: 10px 22px; box-shadow: 0 5px 0 var(--gs-navy);
+  opacity: 0; transform: translateX(-50%) scale(.6);
+}
+.toast.show { animation: gs-toast 2.6s ease forwards; }
+.box-caption.flash { animation: gs-flash 1.4s ease; border-radius: 8px; }
+.boxes.stagger .box svg { transition-delay: calc(var(--gs-i, 0) * 9ms); }
+
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -231,6 +263,18 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
 @keyframes gs-pulse { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.35); } 30% { transform: scale(1); } 45% { transform: scale(1.25); } }
 @keyframes gs-drift { from { transform: translateX(0); } to { transform: translateX(-40px); } }
 @keyframes gs-takeoff { 0%, 100% { transform: none; } 45% { transform: translate(14px, -26px) rotate(-8deg); } }
+@keyframes gs-confetti {
+  0% { opacity: 1; transform: translate(-50%, 0) rotate(0) scale(.5); }
+  35% { opacity: 1; transform: translate(calc(-50% + var(--x)), var(--y)) rotate(var(--r)) scale(1); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x) * 1.35), calc(var(--y) + 300px)) rotate(calc(var(--r) * 3)) scale(.9); }
+}
+@keyframes gs-toast {
+  0% { opacity: 0; transform: translateX(-50%) scale(.6); }
+  12% { opacity: 1; transform: translateX(-50%) scale(1.08); }
+  20%, 82% { opacity: 1; transform: translateX(-50%) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%) scale(.95); }
+}
+@keyframes gs-flash { 0%, 60% { background: color-mix(in srgb, var(--gs-yellow) 55%, transparent); } 100% { background: transparent; } }
 @keyframes gs-peck { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(12deg); } }
 
 @container (max-width: 860px) {
@@ -251,6 +295,8 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
 @media (prefers-reduced-motion: reduce) {
   .box svg { transition: opacity .2s ease; transform: none; }
   .card *, .scene ::slotted(*) { animation: none !important; }
+  .confetti { display: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
 }
 `;
 
@@ -279,6 +325,11 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
     kit: '<path d="M14 10V6.5h12V10" style="fill:none;stroke:INK" stroke-width="2.5"/>' +
       '<rect x="3" y="10" width="34" height="26" rx="4" style="fill:PAPER;stroke:INK" stroke-width="2.5"/>' +
       '<path d="M17 16h6v4.5h4.5v6H23V31h-6v-4.5h-4.5v-6H17z" style="fill:UNIT"/>',
+    chick: '<path d="M15 35v3.5M25 35v3.5" style="stroke:INK" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<circle cx="19.5" cy="22" r="14" style="fill:ACC;stroke:INK" stroke-width="2.5"/>' +
+      '<path d="M32.5 19.5l6 2.5-6 2.5z" style="fill:UNIT;stroke:INK" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<circle cx="26" cy="17" r="1.9" style="fill:INK"/>' +
+      '<path d="M10 23c3-3.5 8-3.5 10 1" style="fill:none;stroke:INK" stroke-width="2.2" stroke-linecap="round"/>',
     hen: '<path d="M8 22c0-7 5-11 11-10 1-5 6-8 10-6 4 2 4 7 2 10 4 3 4 9 0 13-4 4-13 5-18 2-3-2-5-5-5-9z" style="fill:PAPER;stroke:INK" stroke-width="2.3" stroke-linejoin="round"/>' +
       '<path d="M26 6c0-3 3-4 4-1 2-2 4 0 3 2" style="fill:UNIT;stroke:INK" stroke-width="1.8"/>' +
       '<path d="M33 11l4 2-4 2z" style="fill:ACC;stroke:INK" stroke-width="1.5" stroke-linejoin="round"/>' +
@@ -365,9 +416,10 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
 <div class="card" part="card">
   <section class="controls" part="controls">
     <p class="headline">
-      <output class="amount" part="amount" for="range"></output>
+      <label class="amount-wrap" part="amount"><span class="currency" aria-hidden="true"></span><input class="amount" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"><span class="mirror" aria-hidden="true"></span></label>
       <span class="amount-caption" part="amount-caption"></span>
     </p>
+    <p class="hint" part="hint" aria-live="polite"></p>
     <div class="slider"><input type="range" id="range" part="range"></div>
     <div class="presets" part="presets" role="group" aria-label="Suggested amounts"></div>
     <ul class="stats" part="stats"></ul>
@@ -375,6 +427,8 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
     <span class="sr-only live" aria-live="polite"></span>
   </section>
   <section class="visual" part="visual">
+    <div class="celebrate" aria-hidden="true"></div>
+    <p class="toast" part="toast" role="status"></p>
     <p class="source" part="source"></p>
     <p class="box-caption" part="box-caption"></p>
     <div class="boxes" part="boxes" aria-hidden="true"></div>
@@ -507,7 +561,8 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       return ['min', 'max', 'step', 'value', 'presets', 'currency', 'locale',
         'amount-caption', 'button-text', 'donate-url', 'target', 'source-label',
         'box-caption', 'boxes-per-dollar', 'columns', 'min-rows', 'unit', 'scene',
-        'scene-label', 'truck-label', 'action-text', 'honk-text', 'sound', 'muted', 'label'];
+        'scene-label', 'truck-label', 'action-text', 'honk-text', 'sound', 'muted', 'label',
+        'box-caption-scaled', 'min-gift', 'max-gift', 'celebrate-text'];
     }
 
     constructor() {
@@ -516,7 +571,9 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       root.innerHTML = '<style>' + STYLES + '</style>' + TEMPLATE;
       var $ = function (sel) { return root.querySelector(sel); };
       this._el = {
-        card: $('.card'), range: $('input'), amount: $('.amount'), caption: $('.amount-caption'),
+        card: $('.card'), range: $('input[type=range]'), amount: $('.amount'), mirror: $('.mirror'),
+        currency: $('.currency'), hint: $('.hint'), caption: $('.amount-caption'),
+        celebrate: $('.celebrate'), toast: $('.toast'),
         presets: $('.presets'), stats: $('.stats'), cta: $('.cta'), live: $('.live'),
         source: $('.source'), boxCaption: $('.box-caption'), boxes: $('.boxes'),
         boxSummary: $('.box-summary'), action: $('.action'), sceneSvg: $('.scene svg')
@@ -525,9 +582,38 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
 
       var self = this, el = this._el;
       el.range.addEventListener('input', function () {
+        self._value = num(el.range.value, self.min);
         self._update();
         self._drive();
         self._emit('giving-change', { committed: false });
+      });
+      el.amount.addEventListener('input', function () {
+        // Keep digits and one decimal point; leave the caret where it is.
+        var raw = el.amount.value.replace(/[^\d.]/g, '');
+        var dot = raw.indexOf('.');
+        if (dot !== -1) raw = raw.slice(0, dot + 1) + raw.slice(dot + 1).replace(/\./g, '').slice(0, 2);
+        var typed = num(raw, 0);
+        self._capped = typed > self.maxGift;
+        self._value = Math.min(typed, self.maxGift);
+        self._update();
+        self._drive();
+        self._emit('giving-change', { committed: false });
+        clearTimeout(self._typeTimer);
+        self._typeTimer = setTimeout(function () { self._commit(); self._checkCelebrate(); }, 450);
+      });
+      el.amount.addEventListener('blur', function () {
+        self._capped = false;
+        self._syncAmountField(true);
+      });
+      el.amount.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') el.amount.blur();
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          self.value = Math.max(0, self._value + (e.key === 'ArrowUp' ? self.step : -self.step));
+          self._syncAmountField(true);
+          self._commit();
+          self._checkCelebrate();
+        }
       });
       el.range.addEventListener('change', function () { self._commit(); });
       el.presets.addEventListener('click', function (e) {
@@ -536,9 +622,15 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
         self.value = num(b.dataset.amount, self.value);
         self._drive();
         self._commit();
+        self._checkCelebrate();
       });
       el.cta.addEventListener('click', function (e) {
         var href = self.donateHref;
+        if (self._value < self.minGift) {
+          e.preventDefault();
+          el.amount.focus();
+          return;
+        }
         var ok = self._emit('giving-donate', { url: href }, true);
         if (!ok || !href) e.preventDefault();
       });
@@ -558,12 +650,22 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
     }
 
     connectedCallback() {
+      var self = this;
       this._observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true });
+      // Re-measure the amount field when the slider is first shown (e.g. in a hidden tab) or fonts load.
+      if (!this._resize && window.ResizeObserver) {
+        this._resize = new ResizeObserver(function () { self._syncAmountField(false); });
+      }
+      if (this._resize) this._resize.observe(this);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { self._syncAmountField(false); });
       this._readStats();
       this._render();
     }
 
-    disconnectedCallback() { this._observer.disconnect(); }
+    disconnectedCallback() {
+      this._observer.disconnect();
+      if (this._resize) this._resize.disconnect();
+    }
 
     attributeChangedCallback() { if (this.isConnected) this._render(); }
 
@@ -573,10 +675,16 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
     get max() { return Math.max(num(this.getAttribute('max'), 1000), this.min); }
     get step() { return Math.max(num(this.getAttribute('step'), 5), 0.01); }
 
-    get value() { return num(this._el.range.value, this.min); }
+    /** Smallest gift the give button accepts. */
+    get minGift() { return Math.max(0, num(this.getAttribute('min-gift'), 1)); }
+    /** Largest amount that can be typed. The slider stops at `max`; typing can go beyond it. */
+    get maxGift() { return Math.max(num(this.getAttribute('max-gift'), 10000000), this.max); }
+
+    get value() { return this._value === undefined ? this.min : this._value; }
     set value(v) {
-      this._el.range.value = String(v);
+      this._value = Math.min(Math.max(0, num(v, this.min)), this.maxGift);
       this._update();
+      this._syncAmountField(true);
     }
 
     /** Impact stats. Can be set directly instead of using <giving-stat> children. */
@@ -645,10 +753,15 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       this._stats = list;
     }
 
-    _money(amount) {
+    _money(amount, compact) {
       var currency = this.getAttribute('currency') || 'USD';
       var whole = Math.round(amount) === amount;
       try {
+        if (compact && Math.abs(amount) >= 1e6) {
+          return new Intl.NumberFormat(this.getAttribute('locale') || undefined, {
+            style: 'currency', currency: currency, notation: 'compact', maximumFractionDigits: 1
+          }).format(amount);
+        }
         return new Intl.NumberFormat(this.getAttribute('locale') || undefined, {
           style: 'currency', currency: currency,
           minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2
@@ -659,17 +772,50 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
     }
 
     _number(n, decimals) {
+      // Stats of a million or more switch to short forms such as 1.3M so the cards don't overflow.
+      var big = Math.abs(n) >= 1e6;
       return new Intl.NumberFormat(this.getAttribute('locale') || undefined, {
-        minimumFractionDigits: 0, maximumFractionDigits: decimals
+        minimumFractionDigits: 0, maximumFractionDigits: big ? 1 : decimals,
+        notation: big ? 'compact' : 'standard'
       }).format(n);
     }
 
-    _statValue(stat, amount) {
+    _currencySymbol() {
+      try {
+        var parts = new Intl.NumberFormat(this.getAttribute('locale') || undefined, {
+          style: 'currency', currency: this.getAttribute('currency') || 'USD'
+        }).formatToParts(0);
+        for (var i = 0; i < parts.length; i++) if (parts[i].type === 'currency') return parts[i].value;
+      } catch (err) { /* fall through */ }
+      return '$';
+    }
+
+    /** Show the amount in the editable field, formatted unless the donor is typing in it. */
+    _syncAmountField(force) {
+      var el = this._el;
+      var typing = this.shadowRoot.activeElement === el.amount;
+      if (!typing || force) {
+        var v = this.value;
+        var whole = Math.round(v) === v;
+        el.amount.value = v ? new Intl.NumberFormat(this.getAttribute('locale') || undefined, {
+          minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2
+        }).format(v) : '';
+      }
+      var text = el.amount.value || '0';
+      el.mirror.textContent = text;
+      el.amount.style.width = (el.mirror.offsetWidth + 2) + 'px';
+      el.amount.placeholder = '0';
+      // Shrink long amounts so they stay on one line.
+      var len = (el.currency.textContent + text).length;
+      el.amount.parentNode.style.setProperty('--gs-shrink', String(Math.min(1, 6 / Math.max(len, 1))));
+    }
+
+    _statValue(stat, amount, compact) {
       var raw = amount * stat.perDollar;
       // Round away floating point noise such as 520 * 0.02 = 10.400000000000002.
       var factor = Math.pow(10, stat.decimals);
       raw = Math.round(raw * factor + 1e-9) / factor;
-      return stat.format === 'currency' ? this._money(raw) : this._number(raw, stat.decimals);
+      return stat.format === 'currency' ? this._money(raw, compact !== false) : this._number(raw, stat.decimals);
     }
 
     _presets() {
@@ -687,15 +833,16 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       r.step = String(this.step);
       var valueAttr = this.getAttribute('value');
       if (!this._initialised || this._lastValueAttr !== valueAttr) {
-        r.value = String(num(valueAttr, Math.min(this.max, Math.max(this.min, 100))));
+        this._value = num(valueAttr, Math.min(this.max, Math.max(this.min, 100)));
         this._lastValueAttr = valueAttr;
         this._initialised = true;
       }
-      r.setAttribute('aria-label', this.getAttribute('label') || 'Gift amount');
+      r.setAttribute('aria-label', (this.getAttribute('label') || 'Gift amount') + ' slider');
+      el.amount.setAttribute('aria-label', (this.getAttribute('label') || 'Gift amount') + ', in ' + (this.getAttribute('currency') || 'USD'));
+      el.currency.textContent = this._currencySymbol();
 
       el.caption.textContent = this.getAttribute('amount-caption') || 'your gift';
       el.source.textContent = this.getAttribute('source-label') || '';
-      el.boxCaption.textContent = this.getAttribute('box-caption') || '';
 
       this._renderScene();
 
@@ -734,6 +881,7 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       el.boxes.style.setProperty('--gs-cols', String(this._columns()));
       this._boxKey = ''; // force the grid to rebuild
       this._update();
+      this._syncAmountField(true);
     }
 
     _renderScene() {
@@ -764,12 +912,23 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       var amount = this.value;
       var money = this._money(amount);
       var span = this.max - this.min;
+      var onSlider = Math.min(this.max, Math.max(this.min, amount));
 
-      el.range.style.setProperty('--gs-fill', (span > 0 ? (amount - this.min) / span * 100 : 0) + '%');
-      el.amount.textContent = money;
+      // Past the slider's end the thumb stays pinned there; the typed amount still counts.
+      el.range.value = String(onSlider);
+      el.range.style.setProperty('--gs-fill', (span > 0 ? (num(el.range.value, onSlider) - this.min) / span * 100 : 0) + '%');
+      this._syncAmountField(false);
+
+      var short = amount < this.minGift;
+      el.hint.textContent = this._capped
+        ? 'For gifts over ' + this._money(this.maxGift, true) + ', please get in touch.'
+        : short && amount > 0
+          ? 'The smallest gift is ' + this._money(this.minGift) + '.'
+          : (amount > this.max ? 'Beyond the slider: every dollar still counts.' : '');
+      el.cta.setAttribute('aria-disabled', String(short));
 
       var values = this._stats.map(function (stat, i) {
-        var text = self._statValue(stat, amount);
+        var text = self._statValue(stat, amount, true);
         if (self._statEls[i]) self._statEls[i].textContent = text;
         return text + ' ' + stat.label;
       });
@@ -779,7 +938,7 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
         b.setAttribute('aria-pressed', String(num(b.dataset.amount, NaN) === amount));
       });
 
-      el.cta.textContent = fill(this.getAttribute('button-text') || 'Give {amount} now', { amount: money });
+      el.cta.textContent = fill(this.getAttribute('button-text') || 'Give {amount} now', { amount: this._money(amount, true) });
       var href = this.donateHref;
       if (href) {
         el.cta.setAttribute('href', href);
@@ -798,23 +957,54 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
     _updateBoxes(amount) {
       var el = this._el;
       var perDollar = rate(this.getAttribute('boxes-per-dollar'), 0.1);
-      var boxes = Math.max(0, Math.round(amount * perDollar * 1e6) / 1e6);
+      var exact = Math.max(0, amount * perDollar);
       var cols = this._columns();
-      var rows = Math.max(Math.floor(num(this.getAttribute('min-rows'), 5)), Math.ceil(boxes / cols - 1e-9));
+      var minRows = Math.floor(num(this.getAttribute('min-rows'), 5));
+      // The grid can grow to the size it has at the slider's top end. Past that,
+      // each icon stands for more (x2, x5, x10, x20...) so the grid stays that size.
+      var capacity = Math.max(minRows, Math.ceil(this.max * perDollar / cols - 1e-9)) * cols;
+      var scale = 1, steps = [2, 2.5, 2];
+      for (var s = 0; exact / scale > capacity + 1e-9; s++) scale = Math.round(scale * steps[s % 3]);
+      var boxes = Math.round(exact / scale * 1e6) / 1e6;
+      // Once icons have scaled up, keep the grid at its full size.
+      var rows = scale > 1 ? capacity / cols : Math.max(minRows, Math.ceil(boxes / cols - 1e-9));
       var total = rows * cols;
       var unit = UNITS[this.getAttribute('unit')] ? this.getAttribute('unit') : 'box';
-      var key = unit + '|' + total;
+      var key = unit + '|' + total + '|' + scale;
+      var rebuilt = false;
 
       if (key !== this._boxKey) {
+        var rescaled = this._boxScale !== undefined && scale !== this._boxScale;
         this._boxKey = key;
+        this._boxScale = scale;
         var svg = '<svg viewBox="0 0 40 40">' + art(UNITS[unit]) + '</svg>';
         var html = '';
         for (var i = 0; i < total; i++) {
           // Fill from the bottom row up, each row left to right.
           var row = Math.floor(i / cols), col = i % cols;
-          html += '<div class="box" data-order="' + ((rows - 1 - row) * cols + col) + '">' + svg + '</div>';
+          var order = (rows - 1 - row) * cols + col;
+          html += '<div class="box" data-order="' + order + '" style="--gs-i:' + order + '">' + svg + '</div>';
         }
         el.boxes.innerHTML = html;
+        rebuilt = true;
+        if (rescaled && !reducedMotion()) {
+          // Let the new icons drop in one after another.
+          el.boxes.classList.add('stagger');
+          void el.boxes.offsetWidth;
+          clearTimeout(this._staggerTimer);
+          this._staggerTimer = setTimeout(function () { el.boxes.classList.remove('stagger'); }, 1400);
+        }
+      }
+
+      var caption = this._boxCaption(scale);
+      if (el.boxCaption.textContent !== caption) {
+        el.boxCaption.textContent = caption;
+        if (rebuilt && this._captionShown) {
+          el.boxCaption.classList.remove('flash');
+          void el.boxCaption.offsetWidth;
+          el.boxCaption.classList.add('flash');
+        }
+        this._captionShown = true;
       }
 
       var full = Math.floor(boxes + 1e-9);
@@ -827,8 +1017,61 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       });
 
       var shown = Math.round(boxes * 10) / 10;
-      el.boxSummary.textContent = this._number(shown, 1) + ' shown' +
-        (this.getAttribute('box-caption') ? '. ' + this.getAttribute('box-caption') : '');
+      el.boxSummary.textContent = this._number(shown, 1) + ' shown' + (caption ? '. ' + caption : '');
+    }
+
+    /** The grid caption. {n:1000} and {money:1000} are multiplied by the icon scale; {scale} is the scale. */
+    _boxCaption(scale) {
+      var self = this;
+      var template = (scale > 1 && this.getAttribute('box-caption-scaled')) || this.getAttribute('box-caption') || '';
+      return template
+        .replace(/\{n:([\d.,]+)\}/g, function (m, n) { return self._number(num(n.replace(/,/g, ''), 0) * scale, 2); })
+        .replace(/\{money:([\d.,]+)\}/g, function (m, n) { return self._money(num(n.replace(/,/g, ''), 0) * scale, true); })
+        .replace(/\{scale\}/g, this._number(scale, 0));
+    }
+
+    /** Celebrate when a typed gift goes past the slider's end, and again each time the icons scale up. */
+    _checkCelebrate() {
+      var over = this.value > this.max;
+      if (!over) {
+        this._celebratedScale = 0;
+        return;
+      }
+      var scale = this._boxScale || 1;
+      if (scale > (this._celebratedScale || 0)) {
+        this._celebratedScale = scale;
+        this.celebrate();
+      }
+    }
+
+    /** Confetti and a thank-you over the right-hand side. */
+    celebrate() {
+      var el = this._el;
+      el.toast.textContent = this.getAttribute('celebrate-text') || 'Wow, thank you!';
+      el.toast.classList.remove('show');
+      void el.toast.offsetWidth;
+      el.toast.classList.add('show');
+      if (!reducedMotion()) {
+        var colours = ['var(--gs-yellow)', 'var(--gs-navy)', 'var(--gs-sky)', 'var(--gs-unit)'];
+        var html = '';
+        for (var i = 0; i < 48; i++) {
+          var angle = Math.random() * Math.PI * 2;
+          var dist = 90 + Math.random() * 190;
+          html += '<span class="confetti' + (i % 3 ? '' : ' round') + '" style="--c:' + colours[i % 4] +
+            ';--x:' + Math.round(Math.cos(angle) * dist) + 'px;--y:' + Math.round(Math.sin(angle) * dist * 0.7 - 60) +
+            'px;--r:' + Math.round(Math.random() * 360 - 180) + 'deg;--d:' + Math.round(Math.random() * 180) + 'ms"></span>';
+        }
+        el.celebrate.innerHTML = html;
+        clearTimeout(this._confettiTimer);
+        this._confettiTimer = setTimeout(function () { el.celebrate.innerHTML = ''; }, 2200);
+        var card = el.card;
+        card.classList.remove('acting');
+        void card.offsetWidth;
+        card.classList.add('acting');
+        clearTimeout(this._actTimer);
+        this._actTimer = setTimeout(function () { card.classList.remove('acting'); }, 1400);
+      }
+      this._emit('giving-celebrate', { scale: this._boxScale || 1 });
     }
 
     _drive() {

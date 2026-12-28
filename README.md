@@ -10,6 +10,13 @@ It never collects or stores donor information. The give button only passes the c
 
 Open `index.html` in a browser. It has five tabbed variations: a food bank, plus concepts built from the public giving pages of Pioneers, Focus on the Family, MAP International and Corus International (Lutheran World Relief). Each tab lists its sources under the slider. The colours on the client tabs are placeholders.
 
+## How amounts work
+
+- **Typing:** donors can type any amount into the big number at the top. The slider covers `min` to `max`, but typed gifts have no upper limit apart from `max-gift`.
+- **Past the slider's end:** the thumb stays pinned at the end, and the stats and grid keep counting.
+- **Grid scaling:** the grid grows as the gift grows, up to the size it has at `max`. Past that, each icon stands for more (×2, ×5, ×10, ×20 and so on), and the caption updates to say so.
+- **Celebration:** each time the icons scale up, confetti and a thank-you appear over the right side.
+
 ## Use it
 
 ```html
@@ -36,16 +43,20 @@ Open `index.html` in a browser. It has five tabbed variations: a food bank, plus
 |---|---|---|
 | `min`, `max`, `step` | `10`, `1000`, `5` | Slider range, in whole currency units |
 | `value` | `100` | Starting amount |
-| `presets` | `10,50,100,300,500` | Quick-pick amounts. Use `presets=""` to hide them |
+| `presets` | `10,50,100,300,500` | Quick-pick amounts (four works best). Use `presets=""` to hide them |
+| `min-gift` | `1` | Smallest gift the give button accepts. Smaller amounts show a hint |
+| `max-gift` | `10000000` | Largest amount that can be typed. Larger amounts show a "please get in touch" hint |
+| `celebrate-text` | `Wow, thank you!` | Message shown when a typed gift goes past the slider |
 | `currency`, `locale` | `USD`, browser locale | How amounts and numbers are formatted |
 | `amount-caption` | `your gift` | Text next to the big amount |
 | `button-text` | `Give {amount} now` | Give button text. `{amount}` is replaced with the formatted amount |
 | `donate-url` | none | Where the give button goes. `{amount}` is replaced with the number. Without the placeholder, `?amount=` is added |
 | `target` | none | For example, `_blank` to open the donation page in a new tab |
 | `source-label` | none | The dashed label above the box grid |
-| `box-caption` | none | The caption above the box grid |
+| `box-caption` | none | The caption above the grid. `{n:1000}` and `{money:1000}` are multiplied by the icon scale, so `Each box = {n:1000} lb` becomes `Each box = 10,000 lb` at ×10 |
 | `boxes-per-dollar` | `0.1` | Units shown per dollar, as a number or a fraction such as `1/60` ($60 per unit). Partial units fill partway |
-| `unit` | `box` | Grid unit: `box`, `book`, `heart`, `kit` or `hen` |
+| `unit` | `box` | Grid unit: `box`, `book`, `heart`, `kit`, `chick` or `hen` |
+| `box-caption-scaled` | none | Caption used once icons have scaled up, for example `Each book = {scale} Bibles` |
 | `columns`, `min-rows` | `12`, `5` | Grid shape. Rows are added as the gift grows |
 | `scene` | `truck` | Scene: `truck`, `talk`, `ultrasound`, `plane`, `farm` or `none` |
 | `scene-label` | per scene | Accessible description of the scene |
@@ -93,14 +104,15 @@ All event details include `amount`, `formatted` and `stats`.
 - `giving-change`: fires while the donor drags (`detail.committed` is `false`) and when they let go or pick a preset (`true`).
 - `giving-donate`: fires when the give button is clicked, with `detail.url`. Call `preventDefault()` to stop navigation, for example to open your own checkout instead.
 - `giving-action`: fires when the action button is pressed, with `detail.scene`.
+- `giving-celebrate`: fires when a typed gift goes past the slider and the icons scale up, with `detail.scale`. Call `slider.celebrate()` to trigger it yourself.
 
 ### Theming
 
-Override these CSS custom properties on `giving-slider`: `--gs-navy`, `--gs-cream`, `--gs-paper`, `--gs-yellow`, `--gs-sky`, `--gs-box`, `--gs-box-tape`, `--gs-unit`, `--gs-grass`, `--gs-muted`, `--gs-line`, `--gs-font` and `--gs-mono`. For deeper changes, style these parts with `::part()`: `card`, `controls`, `amount`, `range`, `presets`, `preset`, `stats`, `stat`, `stat-highlight`, `cta`, `visual`, `source`, `boxes`, `action`, `scene` and `road`.
+Override these CSS custom properties on `giving-slider`: `--gs-navy`, `--gs-cream`, `--gs-paper`, `--gs-yellow`, `--gs-sky`, `--gs-box`, `--gs-box-tape`, `--gs-unit`, `--gs-grass`, `--gs-muted`, `--gs-line`, `--gs-font` and `--gs-mono`. For deeper changes, style these parts with `::part()`: `card`, `controls`, `amount`, `range`, `presets`, `preset`, `stats`, `stat`, `stat-highlight`, `hint`, `toast`, `cta`, `visual`, `source`, `boxes`, `action`, `scene` and `road`.
 
 ### Accessibility
 
-- The slider is a native range input, so it works with the keyboard (arrows, Page Up/Down, Home/End).
+- The amount can be typed (it opens a number keypad on phones, and the up and down arrows step it), or set with the slider, a native range input that works with the keyboard.
 - Screen readers announce the amount and every stat.
 - Preset buttons report which amount is selected.
 - Animations are turned off for people who prefer reduced motion.
