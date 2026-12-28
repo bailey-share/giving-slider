@@ -169,6 +169,24 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
 .boxes { display: grid; grid-template-columns: repeat(var(--gs-cols, 12), minmax(0, 1fr)); gap: 8px; }
 .box { position: relative; aspect-ratio: 1; border-radius: 4px; border: 2px dashed #e3e3e3; transition: border-color .2s ease; }
 .box.filled { border-color: transparent; }
+.box { cursor: pointer; }
+.box.preview:not(.filled) {
+  border-color: color-mix(in srgb, var(--gs-navy) 55%, transparent);
+  background: color-mix(in srgb, var(--gs-yellow) 22%, transparent);
+}
+.box.preview.filled svg { filter: brightness(1.08); }
+.box-tip {
+  position: absolute; z-index: 5; margin: 0; pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+  font-size: 15px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums;
+  color: var(--gs-paper); background: var(--gs-navy); border-radius: 8px; padding: 6px 10px;
+  opacity: 0; transition: opacity .12s ease;
+}
+.box-tip::after {
+  content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
+  border: 6px solid transparent; border-top-color: var(--gs-navy);
+}
+.box-tip.show { opacity: 1; }
 .box svg {
   position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); overflow: visible;
   clip-path: inset(calc(100% - var(--gs-p, 0) * 100%) 0 0 0);
@@ -439,6 +457,7 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
     <p class="source" part="source"></p>
     <p class="box-caption" part="box-caption"></p>
     <div class="boxes" part="boxes" aria-hidden="true"></div>
+    <p class="box-tip" aria-hidden="true"></p>
     <p class="sr-only box-summary"></p>
     <div class="road-scene">
       <button type="button" class="action" part="action"></button>
@@ -604,7 +623,7 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       this._el = {
         card: $('.card'), range: $('input[type=range]'), amount: $('.amount'),
         hint: $('.hint'), caption: $('.amount-caption'),
-        celebrate: $('.celebrate'), toast: $('.toast'),
+        celebrate: $('.celebrate'), toast: $('.toast'), tip: $('.box-tip'),
         presets: $('.presets'), stats: $('.stats'), cta: $('.cta'), live: $('.live'),
         source: $('.source'), boxCaption: $('.box-caption'), boxes: $('.boxes'),
         boxSummary: $('.box-summary'), action: $('.action'), sceneSvg: $('.scene svg')
@@ -663,6 +682,16 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
         self._update();
         self._syncOther(true);
       });
+      // Click a box to give what fills the grid up to it; hover to preview the amount.
+      el.boxes.addEventListener('click', function (e) {
+        var cell = e.target.closest('.box');
+        if (cell) self._pickBox(+cell.dataset.order);
+      });
+      el.boxes.addEventListener('pointerover', function (e) {
+        var cell = e.target.closest('.box');
+        if (cell && e.pointerType !== 'touch') self._previewBox(cell);
+      });
+      el.boxes.addEventListener('pointerleave', function () { self._previewBox(null); });
       el.cta.addEventListener('click', function (e) {
         var href = self.donateHref;
         if (self._value < self.minGift) {
@@ -861,11 +890,11 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
     }
 
     /** Glide to a new amount, so the stats count and the icons fill in (or empty) one after another. */
-    _animateTo(target) {
+    _animateTo(target, custom) {
       var from = this._shown === undefined ? this.value : this._shown;
       this._stopCount();
       this._value = Math.min(Math.max(0, num(target, this.min)), this.maxGift);
-      this._custom = false;
+      this._custom = !!custom;
       this._syncOther(true);
       // Longer moves take a little longer, between 0.6 and 1.2 seconds.
       var cells = Math.abs(this._value - from) * rate(this.getAttribute('boxes-per-dollar'), 0.1) / (this._boxScale || 1);
@@ -1146,13 +1175,50 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       var part = boxes - full;
       Array.prototype.forEach.call(el.boxes.children, function (cell) {
         var order = +cell.dataset.order;
-        var p = order < full ? 1 : (order === full && part > 0.01 ? part : 0);
+        var p = order < full ? 1 : (order === full && part > 0.08 ? part : 0);
         cell.style.setProperty('--gs-p', String(p));
         cell.classList.toggle('filled', p > 0);
       });
 
       var shown = Math.round(boxes * 10) / 10;
       el.boxSummary.textContent = this._number(shown, 1) + ' shown' + (caption ? '. ' + caption : '');
+    }
+
+    /** The whole-dollar gift that fills the grid up to and including the box at `order`. */
+    _boxAmount(order) {
+      var perDollar = rate(this.getAttribute('boxes-per-dollar'), 0.1);
+      if (!(perDollar > 0)) return this.value;
+      return Math.ceil((order + 1) * (this._boxScale || 1) / perDollar - 1e-9);
+    }
+
+    _pickBox(order) {
+      var self = this;
+      var amount = this._boxAmount(order);
+      this._previewBox(null);
+      // A box that matches an amount button selects that button; any other shows in "Other".
+      var preset = this._presets().indexOf(amount) !== -1;
+      this._animateTo(amount, !preset);
+      this._drive();
+      this._commit();
+      clearTimeout(this._pickTimer);
+      this._pickTimer = setTimeout(function () { self._checkCelebrate(); }, 1250);
+    }
+
+    _previewBox(cell) {
+      var el = this._el;
+      var order = cell ? +cell.dataset.order : -1;
+      Array.prototype.forEach.call(el.boxes.children, function (c) {
+        c.classList.toggle('preview', +c.dataset.order <= order);
+      });
+      if (!cell) {
+        el.tip.classList.remove('show');
+        return;
+      }
+      el.tip.textContent = this._money(this._boxAmount(order), true);
+      var box = cell.getBoundingClientRect(), area = el.tip.parentNode.getBoundingClientRect();
+      el.tip.style.left = (box.left - area.left + box.width / 2) + 'px';
+      el.tip.style.top = (box.top - area.top) + 'px';
+      el.tip.classList.add('show');
     }
 
     /** The grid caption. {n:1000} and {money:1000} are multiplied by the icon scale; {scale} is the scale. */
