@@ -12,7 +12,8 @@ Open `index.html` in a browser. It has five tabbed variations: a food bank, plus
 
 ## How amounts work
 
-- **Typing:** donors can type any amount into the big number at the top. The slider covers `min` to `max`, but typed gifts have no upper limit apart from `max-gift`.
+- **Amount buttons:** a row of buttons, as wide as the slider, holds the `presets` amounts plus a blank **Other** field at the end. Donors can type any amount there; typed gifts have no upper limit apart from `max-gift`.
+- **Starting amount:** without a `value`, the slider starts on the second amount button. The first time the slider comes into view, the amount, stats and grid count up from zero. This is skipped for people who prefer reduced motion.
 - **Past the slider's end:** the thumb stays pinned at the end, and the stats and grid keep counting.
 - **Grid scaling:** the grid grows as the gift grows, up to the size it has at `max`. Past that, each icon stands for more (×2, ×5, ×10, ×20 and so on), and the caption updates to say so.
 - **Celebration:** each time the icons scale up, confetti and a thank-you appear over the right side.
@@ -42,8 +43,9 @@ Open `index.html` in a browser. It has five tabbed variations: a food bank, plus
 | Attribute | Default | What it does |
 |---|---|---|
 | `min`, `max`, `step` | `10`, `1000`, `5` | Slider range, in whole currency units |
-| `value` | `100` | Starting amount |
-| `presets` | `10,50,100,300,500` | Quick-pick amounts (four works best). Use `presets=""` to hide them |
+| `value` | the second preset | Starting amount |
+| `presets` | `10,50,100,300,500` | Amount buttons. Three works best, as the blank Other field makes a fourth |
+| `other-label` | `Other` | Placeholder in the blank amount field |
 | `min-gift` | `1` | Smallest gift the give button accepts. Smaller amounts show a hint |
 | `max-gift` | `10000000` | Largest amount that can be typed. Larger amounts show a "please get in touch" hint |
 | `celebrate-text` | `Wow, thank you!` | Message shown when a typed gift goes past the slider |
@@ -112,7 +114,7 @@ Override these CSS custom properties on `giving-slider`: `--gs-navy`, `--gs-crea
 
 ### Accessibility
 
-- The amount can be typed (it opens a number keypad on phones, and the up and down arrows step it), or set with the slider, a native range input that works with the keyboard.
+- The amount can be set with the slider (a native range input that works with the keyboard), the amount buttons, or the Other field, which opens a number keypad on phones and steps with the up and down arrows.
 - Screen readers announce the amount and every stat.
 - Preset buttons report which amount is selected.
 - Animations are turned off for people who prefer reduced motion.
