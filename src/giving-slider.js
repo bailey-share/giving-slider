@@ -1,11 +1,13 @@
 /*!
  * giving-slider
  * A dependency-free web component: a donor drags to choose a gift and sees
- * what it does, as impact stats, a grid of food boxes and a delivery truck.
+ * what it does, as impact stats, a grid of units that fills up (food boxes,
+ * Bibles, medical kits...) and a small animated scene.
  *
  * Usage:
  *   <script src="giving-slider.js" defer></script>
  *   <giving-slider min="10" max="1000" value="520" presets="10,50,100,300,500"
+ *                  unit="box" scene="truck"
  *                  donate-url="https://example.org/donate?amount={amount}">
  *     <giving-stat per-dollar="2" format="currency" highlight>for our community, with the match</giving-stat>
  *     <giving-stat per-dollar="100">pounds of food delivered</giving-stat>
@@ -33,6 +35,8 @@
   --gs-sky: #a8dbf6;
   --gs-box: #c9935a;
   --gs-box-tape: #e7c08e;
+  --gs-unit: #c9935a;
+  --gs-grass: #9fd47a;
   --gs-muted: #4b5279;
   --gs-line: #e6e0cf;
   --gs-font: "Rubik", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -92,26 +96,30 @@ input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px va
 input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--gs-cream), 0 0 0 7px var(--gs-navy); }
 
 .presets { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+.presets:empty { display: none; }
 .preset {
   font: inherit; font-size: 17px; font-weight: 800; color: var(--gs-navy);
   background: var(--gs-paper); border: 2.5px solid var(--gs-navy); border-radius: 999px;
   padding: 12px 18px; cursor: pointer; font-variant-numeric: tabular-nums;
   transition: background .15s ease, color .15s ease, transform .1s ease;
 }
-.preset:hover { background: #fff7d6; }
+.preset:hover { background: color-mix(in srgb, var(--gs-yellow) 18%, var(--gs-paper)); }
 .preset:active { transform: translateY(1px); }
 .preset[aria-pressed=true] { background: var(--gs-navy); color: var(--gs-paper); }
-.preset:focus-visible, .cta:focus-visible, .honk:focus-visible { outline: 3px solid var(--gs-navy); outline-offset: 3px; }
+.preset:focus-visible, .cta:focus-visible, .action:focus-visible { outline: 3px solid var(--gs-navy); outline-offset: 3px; }
 
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .stat {
   background: var(--gs-paper); border: 2px solid var(--gs-line); border-radius: 20px;
   padding: 18px 22px; min-width: 0;
 }
+.stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.stats { container-type: inline-size; }
 .stat-value {
-  display: block; font-size: clamp(30px, 4.4cqi, 44px); font-weight: 900; line-height: 1.1;
-  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+  display: block; font-size: clamp(24px, 8.4cqi, 44px); font-weight: 900; line-height: 1.1;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
 }
+.stat:last-child:nth-child(odd) .stat-value { font-size: clamp(24px, 9.5cqi, 44px); }
 .stat-label { display: block; margin-top: 4px; font-size: 17px; color: var(--gs-muted); line-height: 1.3; }
 .stat.highlight { background: var(--gs-navy); border-color: var(--gs-navy); }
 .stat.highlight .stat-value { color: var(--gs-yellow); }
@@ -129,7 +137,7 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
 .cta:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--gs-navy); }
 
 /* ---------- right: visual ---------- */
-.visual { position: relative; display: flex; flex-direction: column; padding: 40px 40px 0; min-width: 0; }
+.visual { position: relative; display: flex; flex-direction: column; padding: 40px 40px 0; min-width: 0; overflow: hidden; }
 .source {
   align-self: flex-start; margin: 0 0 22px;
   font-family: var(--gs-mono); font-size: 16px; font-weight: 700;
@@ -141,53 +149,70 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
 .box-caption:empty { display: none; }
 
 .boxes { display: grid; grid-template-columns: repeat(var(--gs-cols, 12), minmax(0, 1fr)); gap: 8px; }
-.box {
-  position: relative; aspect-ratio: 1; border-radius: 4px;
-  border: 2px dashed #e3e3e3;
-}
-.box::after {
-  content: ""; position: absolute; inset: -2px; border-radius: 4px;
-  border: 2.5px solid var(--gs-navy);
-  background:
-    linear-gradient(to right, transparent 46%, var(--gs-box-tape) 46%, var(--gs-box-tape) 58%, transparent 58%),
-    var(--gs-box);
-  transform-origin: 50% 100%;
-  clip-path: inset(calc(100% - var(--gs-p, 0) * 100%) 0 0 0 round 4px);
-  opacity: 0; transform: translateY(-14px) scale(.85);
+.box { position: relative; aspect-ratio: 1; border-radius: 4px; border: 2px dashed #e3e3e3; transition: border-color .2s ease; }
+.box.filled { border-color: transparent; }
+.box svg {
+  position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); overflow: visible;
+  clip-path: inset(calc(100% - var(--gs-p, 0) * 100%) 0 0 0);
+  opacity: 0; transform: translateY(-14px) scale(.85); transform-origin: 50% 100%;
   transition: opacity .25s ease, transform .3s cubic-bezier(.34,1.56,.64,1), clip-path .25s ease;
 }
-.box.filled::after { opacity: 1; transform: none; }
+.box.filled svg { opacity: 1; transform: none; }
 
 .road-scene { position: relative; flex: 1; min-height: 250px; margin: 24px -40px 0; }
-.honk {
+.action {
   position: absolute; left: 40px; bottom: 72px; z-index: 2;
   font: inherit; font-size: 20px; font-weight: 800; color: var(--gs-navy);
   background: var(--gs-paper); border: 3px solid var(--gs-navy); border-radius: 999px;
   padding: 14px 28px; cursor: pointer; box-shadow: 0 5px 0 var(--gs-navy);
   transition: transform .1s ease, box-shadow .1s ease;
 }
-.honk:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--gs-navy); }
-.truck {
+.action:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--gs-navy); }
+.scene {
   position: absolute; right: 24px; bottom: 26px; width: min(64%, 420px);
   transform-origin: 70% 100%;
 }
-.truck ::slotted(*), .truck svg { display: block; width: 100%; height: auto; }
-.road {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 34px;
+.scene ::slotted(*), .scene svg { display: block; width: 100%; height: auto; overflow: visible; }
+.road { position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: var(--gs-navy); }
+.scene-truck .road {
   background:
     repeating-linear-gradient(to right, var(--gs-yellow) 0 48px, transparent 48px 96px) 0 50% / 100% 5px no-repeat,
     var(--gs-navy);
 }
-.puff { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.scene svg * { transform-box: fill-box; transform-origin: center; }
 
-.driving .truck { animation: gs-rumble .18s linear infinite; }
-.driving .road { animation: gs-road .45s linear infinite; }
-.driving .puff { animation: gs-puff .9s ease-out infinite; }
-.driving .puff:nth-of-type(2) { animation-delay: .2s; }
-.driving .puff:nth-of-type(3) { animation-delay: .4s; }
-.honking .truck { animation: gs-honk .5s ease-in-out 2; }
-.honking .horn-lines { opacity: 1; animation: gs-blink .25s steps(2) 4; }
-.horn-lines { opacity: 0; }
+/* Scene motion: .driving while the slider moves, .acting after the action button. */
+.driving .scene ::slotted(*) { animation: gs-rumble .18s linear infinite; }
+.acting .scene ::slotted(*) { animation: gs-bob .5s ease-in-out 2; }
+
+.scene-truck.driving .scene { animation: gs-rumble .18s linear infinite; }
+.scene-truck.driving .road { animation: gs-road .45s linear infinite; }
+.puff { opacity: 0; }
+.scene-truck.driving .puff { animation: gs-puff .9s ease-out infinite; }
+.scene-truck.driving .puff:nth-of-type(2) { animation-delay: .2s; }
+.scene-truck.driving .puff:nth-of-type(3) { animation-delay: .4s; }
+.scene-truck.acting .scene { animation: gs-honk .5s ease-in-out 2; }
+.lines { opacity: 0; }
+.acting .lines { opacity: 1; animation: gs-blink .25s steps(2) 4; }
+
+.scene-talk.driving .dot { animation: gs-hop .6s ease-in-out infinite; }
+.scene-talk.driving .dot:nth-of-type(2) { animation-delay: .1s; }
+.scene-talk.driving .dot:nth-of-type(3) { animation-delay: .2s; }
+.scene-talk.acting .b1 { animation: gs-pop .45s ease-out; }
+.scene-talk.acting .b2 { animation: gs-pop .45s ease-out .2s both; }
+
+.beat { stroke-dasharray: 420; stroke-dashoffset: 0; }
+.scene-ultrasound.driving .beat, .scene-ultrasound.acting .beat { animation: gs-trace 1s linear infinite; }
+.scene-ultrasound.acting .heart { animation: gs-pulse .8s ease-in-out 3; }
+
+.scene-plane.driving .cloud { animation: gs-drift 1.2s linear infinite; }
+.scene-plane.driving .plane, .scene-plane.driving .speed { animation: gs-rumble .25s linear infinite; }
+.scene-plane.acting .plane { animation: gs-takeoff 1.1s ease-in-out; }
+
+.scene-farm.driving .chick { animation: gs-hop .4s ease-in-out infinite; }
+.scene-farm.driving .chick:nth-of-type(2) { animation-delay: .13s; }
+.scene-farm.driving .chick:nth-of-type(3) { animation-delay: .26s; }
+.scene-farm.acting .hen { animation: gs-peck .3s ease-in-out 4; transform-origin: 30% 100%; }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -198,62 +223,143 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
 @keyframes gs-road { from { background-position: 0 50%, 0 0; } to { background-position: -96px 50%, 0 0; } }
 @keyframes gs-puff { from { opacity: .9; transform: translateX(0) scale(.6); } to { opacity: 0; transform: translateX(-30px) scale(1.4); } }
 @keyframes gs-honk { 0%, 100% { transform: none; } 30% { transform: rotate(-2deg) translateY(-6px); } 60% { transform: rotate(1deg); } }
+@keyframes gs-bob { 0%, 100% { transform: none; } 40% { transform: translateY(-8px); } }
 @keyframes gs-blink { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes gs-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes gs-pop { 0% { transform: scale(1); } 40% { transform: scale(1.12) rotate(-2deg); } 100% { transform: scale(1); } }
+@keyframes gs-trace { from { stroke-dashoffset: 420; } to { stroke-dashoffset: 0; } }
+@keyframes gs-pulse { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.35); } 30% { transform: scale(1); } 45% { transform: scale(1.25); } }
+@keyframes gs-drift { from { transform: translateX(0); } to { transform: translateX(-40px); } }
+@keyframes gs-takeoff { 0%, 100% { transform: none; } 45% { transform: translate(14px, -26px) rotate(-8deg); } }
+@keyframes gs-peck { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(12deg); } }
 
 @container (max-width: 860px) {
   .card { grid-template-columns: 1fr; }
   .controls { padding: 28px 24px 32px; }
   .visual { padding: 28px 24px 0; }
   .road-scene { margin: 20px -24px 0; min-height: 210px; }
-  .honk { left: 24px; }
+  .action { left: 24px; }
 }
 @container (max-width: 460px) {
   .stats { grid-template-columns: 1fr; }
   .preset { padding: 10px 16px; font-size: 16px; }
   .cta { font-size: 20px; }
   .boxes { gap: 4px; }
-  .truck { width: 72%; right: 8px; }
-  .honk { bottom: 140px; }
+  .scene { width: 72%; right: 8px; }
+  .action { bottom: 150px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .box::after { transition: opacity .2s ease; transform: none; }
-  .driving .truck, .driving .road, .driving .puff, .honking .truck { animation: none; }
+  .box svg { transition: opacity .2s ease; transform: none; }
+  .card *, .scene ::slotted(*) { animation: none !important; }
 }
 `;
 
-  /* A simple hand-drawn-style box truck. Replace it with your own artwork by
-     putting an element with slot="truck" inside <giving-slider>. */
-  var TRUCK_SVG = `
-<svg viewBox="0 0 380 210" role="img" aria-label="Delivery truck">
-  <ellipse cx="190" cy="110" rx="185" ry="90" fill="#d9f0fc"/>
-  <g stroke="#8fd0f5" stroke-width="5" stroke-linecap="round" opacity=".8">
-    <path d="M40 70 L120 20 M30 120 L170 30 M45 160 L230 40 M110 175 L290 50 M200 175 L350 75"/>
-  </g>
-  <g class="puffs" fill="#fff" stroke="#232a5e" stroke-width="3">
-    <circle class="puff" cx="34" cy="168" r="10"/>
-    <circle class="puff" cx="16" cy="160" r="13"/>
-    <circle class="puff" cx="-4" cy="166" r="9"/>
-  </g>
-  <g stroke="#232a5e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-    <rect x="48" y="36" width="200" height="128" rx="8" fill="#fff"/>
-    <path d="M248 70 H300 Q312 70 318 82 L338 118 Q352 122 354 136 V164 H248 Z" fill="#fff"/>
-    <path d="M262 82 H298 L316 116 H262 Z" fill="#cfe9fb"/>
-    <path d="M300 80 L306 92" stroke-width="3"/>
-    <rect x="270" y="128" width="16" height="5" rx="2" fill="#232a5e"/>
-    <rect x="44" y="164" width="314" height="12" rx="4" fill="#232a5e"/>
-    <rect x="346" y="150" width="14" height="10" rx="2" fill="#f8c300"/>
-  </g>
-  <line x1="62" y1="140" x2="236" y2="140" stroke="#e0453a" stroke-width="5" stroke-dasharray="14 8" stroke-linecap="round"/>
-  <text class="truck-label" x="148" y="104" text-anchor="middle" font-size="28" font-weight="800"
-        fill="#232a5e" font-family="Rubik, Nunito, system-ui, sans-serif"></text>
-  <g class="wheel" stroke="#232a5e" stroke-width="4">
-    <circle cx="104" cy="178" r="24" fill="#232a5e"/><circle cx="104" cy="178" r="11" fill="#e5e7eb"/>
-    <circle cx="300" cy="178" r="24" fill="#232a5e"/><circle cx="300" cy="178" r="11" fill="#e5e7eb"/>
-  </g>
-  <g class="horn-lines" stroke="#232a5e" stroke-width="4" stroke-linecap="round">
-    <path d="M362 112 L376 104 M364 126 L380 126 M362 140 L376 148"/>
-  </g>
-</svg>`;
+  /* ------------------------------------------------------------------ */
+  /* Artwork                                                             */
+  /* ------------------------------------------------------------------ */
+
+  // Tokens in the artwork are swapped for theme colours, so each piece
+  // follows the --gs-* custom properties.
+  function art(svg) {
+    return svg
+      .replace(/INK/g, 'var(--gs-navy)').replace(/ACC/g, 'var(--gs-yellow)')
+      .replace(/SKY/g, 'var(--gs-sky)').replace(/PAPER/g, 'var(--gs-paper)')
+      .replace(/UNIT/g, 'var(--gs-unit)').replace(/GRASS/g, 'var(--gs-grass)')
+      .replace(/TAPE/g, 'var(--gs-box-tape)').replace(/BOX/g, 'var(--gs-box)');
+  }
+
+  /* Grid units, drawn in a 40 x 40 box. */
+  var UNITS = {
+    box: '<rect x="1.5" y="1.5" width="37" height="37" rx="4" style="fill:BOX;stroke:INK" stroke-width="2.5"/>' +
+      '<rect x="18" y="2.8" width="5" height="34.4" style="fill:TAPE"/>',
+    book: '<rect x="6" y="3" width="28" height="34" rx="3" style="fill:UNIT;stroke:INK" stroke-width="2.5"/>' +
+      '<path d="M11 3v34" style="stroke:INK" stroke-width="2.5"/>' +
+      '<path d="M22.5 11v15M17.5 16h10" style="stroke:PAPER" stroke-width="3" stroke-linecap="round"/>',
+    heart: '<path d="M20 35 C 6 25, 2 17, 5 11 C 8 4, 17 4, 20 11 C 23 4, 32 4, 35 11 C 38 17, 34 25, 20 35 Z" style="fill:UNIT;stroke:INK" stroke-width="2.5" stroke-linejoin="round"/>',
+    kit: '<path d="M14 10V6.5h12V10" style="fill:none;stroke:INK" stroke-width="2.5"/>' +
+      '<rect x="3" y="10" width="34" height="26" rx="4" style="fill:PAPER;stroke:INK" stroke-width="2.5"/>' +
+      '<path d="M17 16h6v4.5h4.5v6H23V31h-6v-4.5h-4.5v-6H17z" style="fill:UNIT"/>',
+    hen: '<path d="M8 22c0-7 5-11 11-10 1-5 6-8 10-6 4 2 4 7 2 10 4 3 4 9 0 13-4 4-13 5-18 2-3-2-5-5-5-9z" style="fill:PAPER;stroke:INK" stroke-width="2.3" stroke-linejoin="round"/>' +
+      '<path d="M26 6c0-3 3-4 4-1 2-2 4 0 3 2" style="fill:UNIT;stroke:INK" stroke-width="1.8"/>' +
+      '<path d="M33 11l4 2-4 2z" style="fill:ACC;stroke:INK" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<circle cx="29.5" cy="11" r="1.4" style="fill:INK"/>' +
+      '<path d="M13 22c3-3 8-2 9 2" style="fill:none;stroke:INK" stroke-width="2" stroke-linecap="round"/>'
+  };
+
+  /* Scenes, drawn in a 380 x 210 box. */
+  var SCENES = {
+    truck: {
+      action: 'Honk honk!', sound: 'horn', label: 'Delivery truck',
+      svg: '<ellipse cx="190" cy="110" rx="185" ry="90" style="fill:SKY;opacity:.45"/>' +
+        '<g style="stroke:SKY" stroke-width="5" stroke-linecap="round"><path d="M40 70 L120 20 M30 120 L170 30 M45 160 L230 40 M110 175 L290 50 M200 175 L350 75"/></g>' +
+        '<g style="fill:PAPER;stroke:INK" stroke-width="3"><circle class="puff" cx="34" cy="168" r="10"/><circle class="puff" cx="16" cy="160" r="13"/><circle class="puff" cx="-4" cy="166" r="9"/></g>' +
+        '<g style="stroke:INK" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">' +
+        '<rect x="48" y="36" width="200" height="128" rx="8" style="fill:PAPER"/>' +
+        '<path d="M248 70 H300 Q312 70 318 82 L338 118 Q352 122 354 136 V164 H248 Z" style="fill:PAPER"/>' +
+        '<path d="M262 82 H298 L316 116 H262 Z" style="fill:SKY"/>' +
+        '<rect x="270" y="128" width="16" height="5" rx="2" style="fill:INK"/>' +
+        '<rect x="44" y="164" width="314" height="12" rx="4" style="fill:INK"/>' +
+        '<rect x="346" y="150" width="14" height="10" rx="2" style="fill:ACC"/></g>' +
+        '<line x1="62" y1="140" x2="236" y2="140" stroke="#e0453a" stroke-width="5" stroke-dasharray="14 8" stroke-linecap="round"/>' +
+        '<text class="truck-label" x="148" y="104" text-anchor="middle" font-size="28" font-weight="800" style="fill:INK;font-family:inherit"></text>' +
+        '<g style="stroke:INK" stroke-width="4"><circle cx="104" cy="178" r="24" style="fill:INK"/><circle cx="104" cy="178" r="11" fill="#e5e7eb"/>' +
+        '<circle cx="300" cy="178" r="24" style="fill:INK"/><circle cx="300" cy="178" r="11" fill="#e5e7eb"/></g>' +
+        '<g class="lines" style="stroke:INK" stroke-width="4" stroke-linecap="round"><path d="M362 112 L376 104 M364 126 L380 126 M362 140 L376 148"/></g>'
+    },
+    talk: {
+      action: 'Say hello', sound: 'chime', label: 'Two people in conversation',
+      svg: '<ellipse cx="190" cy="110" rx="185" ry="90" style="fill:SKY;opacity:.45"/>' +
+        '<g class="b1"><path d="M40 30 h150 a16 16 0 0 1 16 16 v56 a16 16 0 0 1 -16 16 h-110 l-28 24 6 -24 h-18 a16 16 0 0 1 -16 -16 v-56 a16 16 0 0 1 16 -16z" style="fill:PAPER;stroke:INK" stroke-width="4" stroke-linejoin="round"/>' +
+        '<circle class="dot" cx="85" cy="74" r="9" style="fill:INK"/><circle class="dot" cx="115" cy="74" r="9" style="fill:INK"/><circle class="dot" cx="145" cy="74" r="9" style="fill:INK"/></g>' +
+        '<g class="b2"><path d="M196 84 h140 a16 16 0 0 1 16 16 v52 a16 16 0 0 1 -16 16 h-18 l6 24 -28 -24 h-100 a16 16 0 0 1 -16 -16 v-52 a16 16 0 0 1 16 -16z" style="fill:ACC;stroke:INK" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M226 112 q20 -10 40 0 q20 -10 40 0 v34 q-20 -10 -40 0 q-20 -10 -40 0z" style="fill:PAPER;stroke:INK" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<path d="M266 112 v34" style="stroke:INK" stroke-width="3.5"/></g>' +
+        '<g class="lines" style="stroke:INK" stroke-width="4" stroke-linecap="round"><path d="M18 40 L4 30 M14 70 L0 70 M18 100 L4 110"/></g>'
+    },
+    ultrasound: {
+      action: 'Hear a heartbeat', sound: 'heartbeat', label: 'Ultrasound monitor showing a heartbeat',
+      svg: '<ellipse cx="190" cy="110" rx="185" ry="90" style="fill:SKY;opacity:.45"/>' +
+        '<path d="M190 176 v16 M150 196 h80" style="stroke:INK" stroke-width="7" stroke-linecap="round"/>' +
+        '<rect x="70" y="20" width="240" height="156" rx="18" style="fill:PAPER;stroke:INK" stroke-width="4"/>' +
+        '<rect x="88" y="38" width="204" height="120" rx="10" style="fill:INK"/>' +
+        '<polyline class="beat" points="100,108 150,108 164,84 180,134 196,70 212,122 224,108 280,108" style="fill:none;stroke:ACC" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>' +
+        '<path class="heart" d="M258 74 C 248 67, 245 61, 247 57 C 249 52, 255 52, 258 57 C 261 52, 267 52, 269 57 C 271 61, 268 67, 258 74 Z" style="fill:UNIT"/>' +
+        '<g class="lines" style="stroke:INK" stroke-width="4" stroke-linecap="round"><path d="M322 60 L338 50 M324 90 L342 90 M322 120 L338 130"/></g>'
+    },
+    plane: {
+      action: 'Take off!', sound: 'whoosh', label: 'Cargo plane carrying medicine',
+      svg: '<ellipse cx="190" cy="110" rx="185" ry="90" style="fill:SKY;opacity:.45"/>' +
+        '<g style="fill:PAPER;stroke:INK" stroke-width="3"><path class="cloud" d="M30 168 a14 14 0 0 1 22 -14 a18 18 0 0 1 34 4 a12 12 0 0 1 4 22 h-56 a12 12 0 0 1 -4 -12z"/>' +
+        '<path class="cloud" d="M260 40 a12 12 0 0 1 18 -10 a15 15 0 0 1 28 4 a10 10 0 0 1 2 18 h-44 a10 10 0 0 1 -4 -12z"/></g>' +
+        '<g class="speed" style="stroke:INK" stroke-width="4" stroke-linecap="round"><path d="M10 96 H44 M0 116 H38 M14 136 H50"/></g>' +
+        '<g class="plane" style="stroke:INK" stroke-width="4" stroke-linejoin="round">' +
+        '<path d="M80 88 L60 46 H86 L118 86 Z" style="fill:ACC"/>' +
+        '<path d="M66 112 Q66 88 96 86 H288 Q338 86 356 110 Q338 132 288 132 H96 Q66 132 66 112 Z" style="fill:PAPER"/>' +
+        '<path d="M328 94 Q346 100 352 110 H326 Z" style="fill:SKY" stroke-width="3"/>' +
+        '<path d="M176 112 L214 166 H238 L224 112 Z" style="fill:ACC"/>' +
+        '<path d="M132 104 h10 v-10 h10 v10 h10 v10 h-10 v10 h-10 v-10 h-10z" style="fill:UNIT" stroke-width="2.5"/>' +
+        '<circle cx="250" cy="104" r="6" style="fill:SKY" stroke-width="3"/><circle cx="274" cy="104" r="6" style="fill:SKY" stroke-width="3"/><circle cx="298" cy="104" r="6" style="fill:SKY" stroke-width="3"/></g>' +
+        '<g class="lines" style="stroke:INK" stroke-width="4" stroke-linecap="round"><path d="M362 92 L376 84 M366 110 L380 110 M362 128 L376 136"/></g>'
+    },
+    farm: {
+      action: 'Cluck cluck!', sound: 'cluck', label: 'A hen and her chicks',
+      svg: '<circle cx="318" cy="46" r="28" style="fill:ACC;stroke:INK" stroke-width="4"/>' +
+        '<path d="M-420 176 Q -210 150 -10 172 Q 90 150 190 168 T 390 164 Q 420 162 440 164 V 230 H -420 Z" style="fill:GRASS"/>' +
+        '<path d="M-420 176 Q -210 150 -10 172 Q 90 150 190 168 T 390 164 Q 420 162 440 164" style="fill:none;stroke:INK" stroke-width="4"/>' +
+        '<g class="hen" style="stroke:INK" stroke-linejoin="round" stroke-linecap="round">' +
+        '<path d="M140 150 v20 M162 150 v20" style="stroke:ACC" stroke-width="5"/>' +
+        '<path d="M150 154 Q96 156 92 116 Q90 84 128 80 Q140 48 170 56 Q196 64 190 96 Q218 110 210 136 Q200 158 150 154 Z" style="fill:PAPER" stroke-width="4"/>' +
+        '<path d="M124 116 Q148 98 172 120 Q148 138 124 116 Z" style="fill:none" stroke-width="3.5"/>' +
+        '<path d="M160 56 q2 -16 12 -8 q6 -12 12 0 q8 -4 6 8" style="fill:UNIT" stroke-width="3"/>' +
+        '<path d="M192 74 L210 82 L192 90 Z" style="fill:ACC" stroke-width="3"/>' +
+        '<circle cx="178" cy="74" r="3.5" style="fill:INK;stroke:none"/></g>' +
+        '<g style="stroke:INK" stroke-width="3" stroke-linejoin="round">' +
+        '<g class="chick"><circle cx="246" cy="156" r="13" style="fill:ACC"/><path d="M258 154 l8 3 -8 3z" style="fill:UNIT" stroke-width="2"/><circle cx="251" cy="152" r="2" style="fill:INK;stroke:none"/></g>' +
+        '<g class="chick"><circle cx="284" cy="162" r="12" style="fill:ACC"/><path d="M295 160 l8 3 -8 3z" style="fill:UNIT" stroke-width="2"/><circle cx="289" cy="158" r="2" style="fill:INK;stroke:none"/></g>' +
+        '<g class="chick"><circle cx="320" cy="156" r="13" style="fill:ACC"/><path d="M332 154 l8 3 -8 3z" style="fill:UNIT" stroke-width="2"/><circle cx="325" cy="152" r="2" style="fill:INK;stroke:none"/></g></g>' +
+        '<g class="lines" style="stroke:INK" stroke-width="4" stroke-linecap="round"><path d="M214 56 L228 46 M218 74 L234 72 M214 92 L228 98"/></g>'
+    }
+  };
 
   var TEMPLATE = `
 <div class="card" part="card">
@@ -274,8 +380,8 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
     <div class="boxes" part="boxes" aria-hidden="true"></div>
     <p class="sr-only box-summary"></p>
     <div class="road-scene">
-      <button type="button" class="honk" part="honk"></button>
-      <div class="truck" part="truck"><slot name="truck">${TRUCK_SVG}</slot></div>
+      <button type="button" class="action" part="action"></button>
+      <div class="scene" part="scene"><slot name="scene"><svg viewBox="0 0 380 210" role="img"></svg></slot></div>
       <div class="road" part="road" aria-hidden="true"></div>
     </div>
   </section>
@@ -288,6 +394,16 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
   function num(value, fallback) {
     var n = parseFloat(value);
     return isFinite(n) ? n : fallback;
+  }
+
+  /* A rate per dollar: a number, or a fraction such as "1/60" ($60 per unit). */
+  function rate(value, fallback) {
+    var m = /^\s*([\d.]+)\s*\/\s*([\d.]+)\s*$/.exec(value || '');
+    if (m) {
+      var n = parseFloat(m[1]) / parseFloat(m[2]);
+      return isFinite(n) ? n : fallback;
+    }
+    return num(value, fallback);
   }
 
   function fill(template, vars) {
@@ -308,6 +424,81 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
   }
 
   /* ------------------------------------------------------------------ */
+  /* Sounds (synthesised, so there are no audio files to host)           */
+  /* ------------------------------------------------------------------ */
+
+  var SOUNDS = {
+    horn: function (ctx, out, t) {
+      [0, 0.32].forEach(function (offset) {
+        var start = t + offset, end = start + 0.24;
+        var g = envelope(ctx, out, start, end, 0.18);
+        var f = ctx.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.value = 1400;
+        f.connect(g);
+        [349, 440].forEach(function (freq) { tone(ctx, f, 'sawtooth', freq, start, end); });
+      });
+    },
+    heartbeat: function (ctx, out, t) {
+      [0, 0.2, 0.85, 1.05].forEach(function (offset, i) {
+        var start = t + offset, end = start + 0.14;
+        var g = envelope(ctx, out, start, end, i % 2 ? 0.35 : 0.5);
+        var o = tone(ctx, g, 'sine', 70, start, end);
+        o.frequency.exponentialRampToValueAtTime(45, end);
+      });
+    },
+    chime: function (ctx, out, t) {
+      [659, 880, 1319].forEach(function (freq, i) {
+        var start = t + i * 0.12, end = start + 0.7;
+        tone(ctx, envelope(ctx, out, start, end, 0.12, true), 'sine', freq, start, end);
+      });
+    },
+    cluck: function (ctx, out, t) {
+      [0, 0.14, 0.26, 0.5].forEach(function (offset) {
+        var start = t + offset, end = start + 0.07;
+        var o = tone(ctx, envelope(ctx, out, start, end, 0.12), 'square', 760, start, end);
+        o.frequency.exponentialRampToValueAtTime(380, end);
+      });
+    },
+    whoosh: function (ctx, out, t) {
+      var len = 1.1, buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * len), ctx.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      var src = ctx.createBufferSource();
+      src.buffer = buf;
+      var f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.value = 1.2;
+      f.frequency.setValueAtTime(300, t);
+      f.frequency.exponentialRampToValueAtTime(2400, t + len);
+      src.connect(f);
+      f.connect(envelope(ctx, out, t, t + len, 0.3, true));
+      src.start(t);
+      src.stop(t + len);
+    }
+  };
+
+  function envelope(ctx, out, start, end, peak, decay) {
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(peak, start + 0.02);
+    if (!decay) g.gain.setValueAtTime(peak, Math.max(start + 0.02, end - 0.04));
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    g.connect(out);
+    return g;
+  }
+
+  function tone(ctx, dest, type, freq, start, end) {
+    var o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, start);
+    o.connect(dest);
+    o.start(start);
+    o.stop(end + 0.02);
+    return o;
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Component                                                           */
   /* ------------------------------------------------------------------ */
 
@@ -315,8 +506,8 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
     static get observedAttributes() {
       return ['min', 'max', 'step', 'value', 'presets', 'currency', 'locale',
         'amount-caption', 'button-text', 'donate-url', 'target', 'source-label',
-        'box-caption', 'boxes-per-dollar', 'columns', 'min-rows', 'truck-label',
-        'honk-text', 'muted', 'label'];
+        'box-caption', 'boxes-per-dollar', 'columns', 'min-rows', 'unit', 'scene',
+        'scene-label', 'truck-label', 'action-text', 'honk-text', 'sound', 'muted', 'label'];
     }
 
     constructor() {
@@ -328,7 +519,7 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
         card: $('.card'), range: $('input'), amount: $('.amount'), caption: $('.amount-caption'),
         presets: $('.presets'), stats: $('.stats'), cta: $('.cta'), live: $('.live'),
         source: $('.source'), boxCaption: $('.box-caption'), boxes: $('.boxes'),
-        boxSummary: $('.box-summary'), honk: $('.honk'), truckLabel: $('.truck-label')
+        boxSummary: $('.box-summary'), action: $('.action'), sceneSvg: $('.scene svg')
       };
       this._stats = [];
 
@@ -358,7 +549,7 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
           el.cta.click();
         }
       });
-      el.honk.addEventListener('click', function () { self.honk(); });
+      el.action.addEventListener('click', function () { self.act(); });
 
       this._observer = new MutationObserver(function () {
         self._readStats();
@@ -393,7 +584,7 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
     set stats(list) {
       this._explicitStats = (list || []).map(function (s) {
         return {
-          perDollar: num(s.perDollar, 0), label: String(s.label || ''), decimals: Math.max(0, num(s.decimals, 0)),
+          perDollar: rate(s.perDollar, 0), label: String(s.label || ''), decimals: Math.max(0, num(s.decimals, 0)),
           format: s.format === 'currency' ? 'currency' : 'number', highlight: !!s.highlight
         };
       });
@@ -416,26 +607,34 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       }
     }
 
-    /** Make the truck honk. Plays a short horn sound unless the `muted` attribute is set. */
-    honk() {
+    /** Play the scene's action: an animation, plus a sound unless `muted` is set. */
+    act() {
       var card = this._el.card;
-      card.classList.remove('honking');
+      card.classList.remove('acting');
       void card.offsetWidth; // restart the animation
-      card.classList.add('honking');
-      clearTimeout(this._honkTimer);
-      this._honkTimer = setTimeout(function () { card.classList.remove('honking'); }, 1100);
-      if (!this.hasAttribute('muted')) this._playHorn();
-      this._emit('giving-honk', {});
+      card.classList.add('acting');
+      clearTimeout(this._actTimer);
+      this._actTimer = setTimeout(function () { card.classList.remove('acting'); }, 1400);
+      if (!this.hasAttribute('muted')) this._playSound();
+      this._emit('giving-action', { scene: this._sceneName() });
     }
 
+    /** Older name for act(). */
+    honk() { this.act(); }
+
     /* ---------- internals ---------- */
+
+    _sceneName() {
+      var s = this.getAttribute('scene') || 'truck';
+      return SCENES[s] ? s : (s === 'none' ? 'none' : 'truck');
+    }
 
     _readStats() {
       var list = this._explicitStats;
       if (!list) {
         list = Array.prototype.map.call(this.querySelectorAll('giving-stat'), function (el) {
           return {
-            perDollar: num(el.getAttribute('per-dollar'), 0),
+            perDollar: rate(el.getAttribute('per-dollar'), 0),
             label: el.textContent.trim(),
             decimals: Math.max(0, num(el.getAttribute('decimals'), 0)),
             format: el.getAttribute('format') === 'currency' ? 'currency' : 'number',
@@ -497,8 +696,8 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       el.caption.textContent = this.getAttribute('amount-caption') || 'your gift';
       el.source.textContent = this.getAttribute('source-label') || '';
       el.boxCaption.textContent = this.getAttribute('box-caption') || '';
-      el.honk.textContent = this.getAttribute('honk-text') || 'Honk honk!';
-      el.truckLabel.textContent = this.getAttribute('truck-label') || '';
+
+      this._renderScene();
 
       var target = this.getAttribute('target');
       if (target) el.cta.setAttribute('target', target); else el.cta.removeAttribute('target');
@@ -533,8 +732,29 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       });
 
       el.boxes.style.setProperty('--gs-cols', String(this._columns()));
-      this._boxCount = -1; // force the grid to rebuild
+      this._boxKey = ''; // force the grid to rebuild
       this._update();
+    }
+
+    _renderScene() {
+      var el = this._el;
+      var name = this._sceneName();
+      var scene = SCENES[name];
+      Object.keys(SCENES).concat('none').forEach(function (n) {
+        el.card.classList.toggle('scene-' + n, n === name);
+      });
+      if (this._sceneShown !== name) {
+        this._sceneShown = name;
+        el.sceneSvg.innerHTML = scene ? art(scene.svg) : '';
+      }
+      el.sceneSvg.setAttribute('aria-label', this.getAttribute('scene-label') || (scene ? scene.label : ''));
+      el.sceneSvg.style.display = scene ? '' : 'none';
+      var label = el.sceneSvg.querySelector('.truck-label');
+      if (label) label.textContent = this.getAttribute('truck-label') || '';
+
+      var text = this.getAttribute('action-text') || this.getAttribute('honk-text') || (scene ? scene.action : '');
+      el.action.textContent = text;
+      el.action.hidden = !text || this.getAttribute('action-text') === '';
     }
 
     _columns() { return Math.max(1, Math.floor(num(this.getAttribute('columns'), 12))); }
@@ -577,23 +797,24 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
 
     _updateBoxes(amount) {
       var el = this._el;
-      var perDollar = num(this.getAttribute('boxes-per-dollar'), 0.1);
-      var boxes = Math.max(0, amount * perDollar);
+      var perDollar = rate(this.getAttribute('boxes-per-dollar'), 0.1);
+      var boxes = Math.max(0, Math.round(amount * perDollar * 1e6) / 1e6);
       var cols = this._columns();
       var rows = Math.max(Math.floor(num(this.getAttribute('min-rows'), 5)), Math.ceil(boxes / cols - 1e-9));
       var total = rows * cols;
+      var unit = UNITS[this.getAttribute('unit')] ? this.getAttribute('unit') : 'box';
+      var key = unit + '|' + total;
 
-      if (total !== this._boxCount) {
-        this._boxCount = total;
-        el.boxes.textContent = '';
+      if (key !== this._boxKey) {
+        this._boxKey = key;
+        var svg = '<svg viewBox="0 0 40 40">' + art(UNITS[unit]) + '</svg>';
+        var html = '';
         for (var i = 0; i < total; i++) {
-          var cell = document.createElement('div');
-          cell.className = 'box';
           // Fill from the bottom row up, each row left to right.
           var row = Math.floor(i / cols), col = i % cols;
-          cell.dataset.order = String((rows - 1 - row) * cols + col);
-          el.boxes.appendChild(cell);
+          html += '<div class="box" data-order="' + ((rows - 1 - row) * cols + col) + '">' + svg + '</div>';
         }
+        el.boxes.innerHTML = html;
       }
 
       var full = Math.floor(boxes + 1e-9);
@@ -606,7 +827,7 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       });
 
       var shown = Math.round(boxes * 10) / 10;
-      el.boxSummary.textContent = this._number(shown, 1) + (shown === 1 ? ' box' : ' boxes') +
+      el.boxSummary.textContent = this._number(shown, 1) + ' shown' +
         (this.getAttribute('box-caption') ? '. ' + this.getAttribute('box-caption') : '');
     }
 
@@ -627,35 +848,17 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       this._emit('giving-change', { committed: true });
     }
 
-    _playHorn() {
+    _playSound() {
+      var scene = SCENES[this._sceneName()];
+      var name = this.getAttribute('sound') || (scene ? scene.sound : 'chime');
+      var play = SOUNDS[name];
       var Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
+      if (!play || !Ctx) return;
       try {
         if (!this._audio) this._audio = new Ctx();
         var ctx = this._audio;
         if (ctx.state === 'suspended') ctx.resume();
-        var t0 = ctx.currentTime + 0.02;
-        [0, 0.32].forEach(function (offset) {
-          var start = t0 + offset, end = start + 0.24;
-          var gain = ctx.createGain();
-          var filter = ctx.createBiquadFilter();
-          filter.type = 'lowpass';
-          filter.frequency.value = 1400;
-          gain.gain.setValueAtTime(0.0001, start);
-          gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
-          gain.gain.setValueAtTime(0.18, end - 0.05);
-          gain.gain.exponentialRampToValueAtTime(0.0001, end);
-          filter.connect(gain);
-          gain.connect(ctx.destination);
-          [349, 440].forEach(function (freq) {
-            var osc = ctx.createOscillator();
-            osc.type = 'sawtooth';
-            osc.frequency.value = freq;
-            osc.connect(filter);
-            osc.start(start);
-            osc.stop(end + 0.02);
-          });
-        });
+        play(ctx, ctx.destination, ctx.currentTime + 0.02);
       } catch (err) { /* sound is a nice-to-have */ }
     }
 

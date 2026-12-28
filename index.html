@@ -3,45 +3,160 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>giving-slider demo</title>
+  <title>Giving slider variations</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
   <style>
-    body { margin: 0; padding: 48px 24px; background: #f4f6fb; font-family: Rubik, system-ui, sans-serif; }
-    main { max-width: 1240px; margin: 0 auto; }
-    .log { margin-top: 32px; color: #4b5279; font-size: 14px; }
+    * { box-sizing: border-box; min-width: 0; }
+    body { margin: 0; background: #f4f6fb; color: #1d2240; font: 16px/1.5 Rubik, system-ui, sans-serif; }
+    main { max-width: 1240px; margin: 0 auto; padding: 32px 16px 48px; }
+    h1 { font-size: 32px; line-height: 1.1; margin: 0 0 6px; }
+    .note { margin: 0 0 24px; color: #4b5279; max-width: 70ch; }
+    [role=tablist] { display: flex; gap: 8px; overflow-x: auto; padding: 4px 4px 12px; margin: 0 -4px 20px; }
+    [role=tab] {
+      flex: none; font: inherit; font-size: 16px; font-weight: 700; color: #1d2240;
+      background: #fff; border: 2.5px solid #1d2240; border-radius: 999px;
+      padding: 10px 20px; min-height: 44px; cursor: pointer;
+    }
+    [role=tab][aria-selected=true] { background: #1d2240; color: #fff; }
+    [role=tab]:focus-visible { outline: 3px solid #1d2240; outline-offset: 3px; }
+    .sources { margin: 20px 0 0; font-size: 14px; color: #4b5279; }
+    .sources a { color: inherit; }
+    .log { margin: 8px 0 0; font-size: 14px; color: #4b5279; min-height: 1.5em; }
+
+    /* Placeholder palettes: swap in each organization's real brand colours. */
+    #pioneers giving-slider { --gs-navy: #1d3b4f; --gs-cream: #f3efe6; --gs-yellow: #f0a23b; --gs-sky: #bfe3e0; --gs-unit: #7a4b2a; --gs-muted: #4a5f6b; }
+    #focus giving-slider { --gs-navy: #2b2f5a; --gs-cream: #fbf1f0; --gs-yellow: #f4b740; --gs-sky: #f6cfd6; --gs-unit: #e5577a; --gs-muted: #5a5d7d; }
+    #map giving-slider { --gs-navy: #13325b; --gs-cream: #eef4fa; --gs-yellow: #ffc845; --gs-sky: #cfe3f5; --gs-unit: #d7282f; --gs-muted: #44597a; }
+    #corus giving-slider { --gs-navy: #24402f; --gs-cream: #f5f2e7; --gs-yellow: #f2b632; --gs-sky: #cfe8c5; --gs-unit: #c8442b; --gs-grass: #a7d58a; --gs-muted: #4d6454; }
   </style>
   <script src="src/giving-slider.js" defer></script>
 </head>
 <body>
   <main>
-    <giving-slider
-      min="10" max="1000" step="5" value="520"
-      presets="10,50,100,300,500"
-      source-label="Estimates from Robin's holiday letter"
-      box-caption="Each box = 1,000 lb of food"
-      boxes-per-dollar="0.1"
-      truck-label="FeedHalton"
-      donate-url="https://example.org/donate?amount={amount}">
-      <giving-stat per-dollar="2" format="currency" highlight>for Halton, with the match</giving-stat>
-      <giving-stat per-dollar="100">pounds of food delivered</giving-stat>
-      <giving-stat per-dollar="0.02" decimals="1">half-days of truck driving</giving-stat>
-      <giving-stat per-dollar="0.2">days of three meals for one person</giving-stat>
-    </giving-slider>
-    <p class="log" id="log">Drag the slider or pick an amount.</p>
+    <h1>Giving slider variations</h1>
+    <p class="note">Concept previews for client review, not live donation pages. Figures come from each organization's public giving pages as of December 2026. Confirm them with the client before launch.</p>
+
+    <div role="tablist" aria-label="Variations">
+      <button role="tab" id="tab-food-bank" aria-controls="food-bank">Food bank</button>
+      <button role="tab" id="tab-pioneers" aria-controls="pioneers">Pioneers</button>
+      <button role="tab" id="tab-focus" aria-controls="focus">Focus on the Family</button>
+      <button role="tab" id="tab-map" aria-controls="map">MAP International</button>
+      <button role="tab" id="tab-corus" aria-controls="corus">Corus International</button>
+    </div>
+
+    <section role="tabpanel" id="food-bank" aria-labelledby="tab-food-bank">
+      <giving-slider
+        min="10" max="1000" step="5" value="520"
+        presets="10,50,100,300,500"
+        source-label="Estimates from Robin's holiday letter"
+        box-caption="Each box = 1,000 lb of food"
+        boxes-per-dollar="0.1" unit="box" scene="truck"
+        truck-label="FeedHalton"
+        donate-url="https://example.org/donate?amount={amount}">
+        <giving-stat per-dollar="2" format="currency" highlight>for Halton, with the match</giving-stat>
+        <giving-stat per-dollar="100">pounds of food delivered</giving-stat>
+        <giving-stat per-dollar="0.02" decimals="1">half-days of truck driving</giving-stat>
+        <giving-stat per-dollar="0.2">days of three meals for one person</giving-stat>
+      </giving-slider>
+    </section>
+
+    <section role="tabpanel" id="pioneers" aria-labelledby="tab-pioneers" hidden>
+      <giving-slider
+        min="10" max="1000" step="5" value="50"
+        presets="21,30,50,100,250"
+        source-label="From Pioneers' giving page"
+        box-caption="Each book = a Bible for a spiritual seeker"
+        boxes-per-dollar="0.1" unit="book" scene="talk" min-rows="4"
+        donate-url="https://example.org/donate?amount={amount}">
+        <giving-stat per-dollar="0.2" highlight>spiritual conversations started</giving-stat>
+        <giving-stat per-dollar="0.1">Bibles for spiritual seekers</giving-stat>
+        <giving-stat per-dollar="1/21" decimals="1">months of a $21 monthly partnership</giving-stat>
+      </giving-slider>
+      <p class="sources">Source: <a href="https://give.pioneers.org/donate/strategic-partner">Pioneers strategic partner page</a>: "$50, enough to start 10 spiritual conversations", $30 for Bibles for three spiritual seekers, and a $21 monthly option.</p>
+    </section>
+
+    <section role="tabpanel" id="focus" aria-labelledby="tab-focus" hidden>
+      <giving-slider
+        min="10" max="1000" step="5" value="60"
+        presets="25,60,100,200,500"
+        source-label="From Focus on the Family's giving pages"
+        box-caption="Each heart = one preborn baby's life helped save"
+        boxes-per-dollar="1/30" unit="heart" scene="ultrasound" min-rows="2"
+        donate-url="https://example.org/donate?amount={amount}">
+        <giving-stat per-dollar="2" format="currency" highlight>for families, with the 2x match</giving-stat>
+        <giving-stat per-dollar="1/60" decimals="1">preborn babies' lives helped save</giving-stat>
+        <giving-stat per-dollar="1/30" decimals="1">babies' lives helped save, with the match</giving-stat>
+      </giving-slider>
+      <p class="sources">Sources: <a href="https://donate.focusonthefamily.com/slweb-saveababy">Option Ultrasound giving page</a> ($60 helps save one preborn baby) and the <a href="https://www.focusonthefamily.com/">homepage</a> gift form ($25 to $200 presets, "Reach 2x the families"). The 2x match is likely seasonal.</p>
+    </section>
+
+    <section role="tabpanel" id="map" aria-labelledby="tab-map" hidden>
+      <giving-slider
+        min="5" max="1000" step="5" value="100"
+        presets="25,50,100,250,500"
+        source-label="From MAP International's homepage"
+        box-caption="Each kit = $1,000 in medicine and health supplies"
+        boxes-per-dollar="0.065" unit="kit" scene="plane" min-rows="3"
+        donate-url="https://example.org/donate?amount={amount}">
+        <giving-stat per-dollar="65" format="currency" highlight>in medicine, health supplies and medical devices</giving-stat>
+        <giving-stat per-dollar="130" format="currency">with the year-end match, through Dec 31</giving-stat>
+      </giving-slider>
+      <p class="sources">Source: <a href="https://www.map.org/">MAP International homepage</a>: "For every $1 you contribute, you help MAP provide $65 in medicine, health supplies and medical devices", "$100 becomes $6,500", and a year-end match: "Every $1 becomes $130", through 12/31.</p>
+    </section>
+
+    <section role="tabpanel" id="corus" aria-labelledby="tab-corus" hidden>
+      <giving-slider
+        min="10" max="1000" step="5" value="80"
+        presets="25,80,220,500"
+        source-label="From the Lutheran World Relief gift catalog"
+        box-caption="Each hen = 1 hen and 6 chicks for a farming family"
+        boxes-per-dollar="1/80" unit="hen" scene="farm" min-rows="2"
+        donate-url="https://example.org/donate?amount={amount}">
+        <giving-stat per-dollar="1/80" decimals="1" highlight>hen-and-chicks gifts for farming families</giving-stat>
+        <giving-stat per-dollar="6/80" decimals="0">chicks raised</giving-stat>
+        <giving-stat per-dollar="1/220" decimals="1">goat-and-hens gifts: milk and eggs for a family</giving-stat>
+      </giving-slider>
+      <p class="sources">Source: <a href="https://gifts.lwr.org/">Lutheran World Relief gift catalog</a> (a Corus International brand): "1 Hen &amp; 6 Chicks $80" and "A Lasting Source of Milk &amp; Eggs $220" (one goat, three hens and 18 chicks). Catalog gifts are symbolic and fund the whole mission.</p>
+    </section>
+
+    <p class="log" id="log" aria-live="polite"></p>
   </main>
   <script>
-    // Demo only: show the events the component fires, and keep the give button on this page.
-    var slider = document.querySelector('giving-slider');
-    var log = document.getElementById('log');
-    slider.addEventListener('giving-change', function (e) {
-      if (e.detail.committed) log.textContent = 'giving-change: ' + e.detail.formatted;
+  {
+    // Tabs, with the selected one kept in the URL hash (#pioneers, #map, ...).
+    const tabs = [...document.querySelectorAll('[role=tab]')];
+    const show = (id, focus) => {
+      const tab = tabs.find(t => t.getAttribute('aria-controls') === id) || tabs[0];
+      tabs.forEach(t => {
+        const on = t === tab;
+        t.setAttribute('aria-selected', on);
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+      if (focus) tab.focus();
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => { history.replaceState(null, '', '#' + t.getAttribute('aria-controls')); show(t.getAttribute('aria-controls')); });
+      t.addEventListener('keydown', e => {
+        const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!d) return;
+        const next = tabs[(i + d + tabs.length) % tabs.length];
+        next.click();
+        next.focus();
+      });
     });
-    slider.addEventListener('giving-donate', function (e) {
+    addEventListener('hashchange', () => show(location.hash.slice(1)));
+    show(location.hash.slice(1));
+
+    // Demo only: show the events, and keep the give buttons on this page.
+    const log = document.getElementById('log');
+    document.addEventListener('giving-donate', e => {
       e.preventDefault();
-      log.textContent = 'giving-donate: would go to ' + e.detail.url;
+      log.textContent = 'Give button clicked: this would go to ' + e.detail.url;
     });
+  }
   </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # giving-slider
 
-A drop-in donation slider. A donor drags to choose a gift and immediately sees what it does: impact stats, a grid of food boxes filling up, and a delivery truck that honks on request.
+A drop-in donation slider. A donor drags to choose a gift and immediately sees what it does: impact stats, a grid of units filling up (food boxes, Bibles, hearts, medical kits or hens), and a small animated scene with a fun action button.
 
 It's a plain web component with no dependencies, so it works on any site or CMS (WordPress, Webflow, Squarespace, or hand-written HTML) with one script tag.
 
@@ -8,7 +8,7 @@ It never collects or stores donor information. The give button only passes the c
 
 ## Try it
 
-Open `index.html` in a browser.
+Open `index.html` in a browser. It has five tabbed variations: a food bank, plus concepts built from the public giving pages of Pioneers, Focus on the Family, MAP International and Corus International (Lutheran World Relief). Each tab lists its sources under the slider. The colours on the client tabs are placeholders.
 
 ## Use it
 
@@ -44,11 +44,15 @@ Open `index.html` in a browser.
 | `target` | none | For example, `_blank` to open the donation page in a new tab |
 | `source-label` | none | The dashed label above the box grid |
 | `box-caption` | none | The caption above the box grid |
-| `boxes-per-dollar` | `0.1` | Boxes shown per dollar. Partial boxes fill partway |
-| `columns`, `min-rows` | `12`, `5` | Box grid shape. Rows are added as the gift grows |
-| `truck-label` | none | Text painted on the built-in truck |
-| `honk-text` | `Honk honk!` | Honk button text |
-| `muted` | off | Honk without sound |
+| `boxes-per-dollar` | `0.1` | Units shown per dollar, as a number or a fraction such as `1/60` ($60 per unit). Partial units fill partway |
+| `unit` | `box` | Grid unit: `box`, `book`, `heart`, `kit` or `hen` |
+| `columns`, `min-rows` | `12`, `5` | Grid shape. Rows are added as the gift grows |
+| `scene` | `truck` | Scene: `truck`, `talk`, `ultrasound`, `plane`, `farm` or `none` |
+| `scene-label` | per scene | Accessible description of the scene |
+| `truck-label` | none | Text painted on the truck (truck scene only) |
+| `action-text` | per scene | Action button text, such as `Honk honk!`. Use `action-text=""` to hide the button |
+| `sound` | per scene | `horn`, `heartbeat`, `chime`, `cluck` or `whoosh` |
+| `muted` | off | Play the action without sound |
 | `label` | `Gift amount` | Accessible name for the slider |
 
 ### `<giving-stat>` attributes
@@ -57,20 +61,28 @@ Each stat shows `amount × per-dollar` above its text.
 
 | Attribute | What it does |
 |---|---|
-| `per-dollar` | Multiplier for each dollar given |
+| `per-dollar` | Multiplier for each dollar given, as a number or a fraction such as `1/60` |
 | `decimals` | Maximum decimal places (default `0`) |
 | `format="currency"` | Format the result as money |
 | `highlight` | Use the dark, highlighted card style |
 
 Stats can also be set from JavaScript: `slider.stats = [{ perDollar: 100, label: 'pounds of food' }]`.
 
-### Your own truck illustration
+### Scenes
 
-Put any element with `slot="truck"` inside the slider to replace the built-in drawing:
+| `scene` | Picture | Action and sound |
+|---|---|---|
+| `truck` | Delivery truck on a road | Honk honk! (horn) |
+| `talk` | Two speech bubbles and an open Bible | Say hello (chime) |
+| `ultrasound` | Monitor with a heartbeat | Hear a heartbeat (heartbeat) |
+| `plane` | Cargo plane with a medical cross | Take off! (whoosh) |
+| `farm` | A hen and her chicks | Cluck cluck! (cluck) |
+
+Sounds are generated in the browser, so there are no audio files to host. To use your own illustration, put any element with `slot="scene"` inside the slider:
 
 ```html
 <giving-slider ...>
-  <img slot="truck" src="truck.png" alt="Our delivery truck">
+  <img slot="scene" src="truck.png" alt="Our delivery truck">
 </giving-slider>
 ```
 
@@ -80,11 +92,11 @@ All event details include `amount`, `formatted` and `stats`.
 
 - `giving-change`: fires while the donor drags (`detail.committed` is `false`) and when they let go or pick a preset (`true`).
 - `giving-donate`: fires when the give button is clicked, with `detail.url`. Call `preventDefault()` to stop navigation, for example to open your own checkout instead.
-- `giving-honk`: fires when the truck honks.
+- `giving-action`: fires when the action button is pressed, with `detail.scene`.
 
 ### Theming
 
-Override these CSS custom properties on `giving-slider`: `--gs-navy`, `--gs-cream`, `--gs-paper`, `--gs-yellow`, `--gs-sky`, `--gs-box`, `--gs-box-tape`, `--gs-muted`, `--gs-line`, `--gs-font` and `--gs-mono`. For deeper changes, style these parts with `::part()`: `card`, `controls`, `amount`, `range`, `presets`, `preset`, `stats`, `stat`, `stat-highlight`, `cta`, `visual`, `source`, `boxes`, `honk`, `truck` and `road`.
+Override these CSS custom properties on `giving-slider`: `--gs-navy`, `--gs-cream`, `--gs-paper`, `--gs-yellow`, `--gs-sky`, `--gs-box`, `--gs-box-tape`, `--gs-unit`, `--gs-grass`, `--gs-muted`, `--gs-line`, `--gs-font` and `--gs-mono`. For deeper changes, style these parts with `::part()`: `card`, `controls`, `amount`, `range`, `presets`, `preset`, `stats`, `stat`, `stat-highlight`, `cta`, `visual`, `source`, `boxes`, `action`, `scene` and `road`.
 
 ### Accessibility
 
