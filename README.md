@@ -13,6 +13,7 @@ Open `index.html` in a browser. It has five tabbed variations: a food bank, plus
 ## How amounts work
 
 - **Amount buttons:** a row of buttons, as wide as the slider, holds the `presets` amounts plus a blank **Other** field at the end. Donors can type any amount there, including shorthand such as `5k`, `1.5m`, `2bn`, `$2,500` or `3 thousand` (k, m/mm/mil, b/bn and t, plus the full words). Typed gifts have no upper limit apart from `max-gift`.
+- **Switching amounts:** clicking an amount button glides from the old amount to the new one, so the stats count and the icons fill in (or empty) one after another.
 - **Starting amount:** without a `value`, the slider starts on the second amount button. The first time the slider comes into view, the amount, stats and grid count up from zero. This is skipped for people who prefer reduced motion.
 - **Past the slider's end:** the thumb stays pinned at the end, and the stats and grid keep counting.
 - **Grid scaling:** the grid grows as the gift grows, up to the size it has at `max`. Past that, each icon stands for more (×2, ×5, ×10, ×20 and so on), and the caption updates to say so.

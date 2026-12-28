@@ -624,8 +624,7 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       el.presets.addEventListener('click', function (e) {
         var b = e.target.closest('button.preset');
         if (!b) return;
-        self._stopCount();
-        self.value = num(b.dataset.amount, self.value);
+        self._animateTo(num(b.dataset.amount, self.value));
         self._drive();
         self._commit();
       });
@@ -856,17 +855,38 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
     }
 
     _countUp() {
-      var self = this;
       this._counted = true;
       this._willCount = false;
-      if (!window.requestAnimationFrame || reducedMotion()) { this._update(); return; }
-      var target = this.value, startAt = null, duration = 1400;
+      this._tween(0, this.value, 1400);
+    }
+
+    /** Glide to a new amount, so the stats count and the icons fill in (or empty) one after another. */
+    _animateTo(target) {
+      var from = this._shown === undefined ? this.value : this._shown;
+      this._stopCount();
+      this._value = Math.min(Math.max(0, num(target, this.min)), this.maxGift);
+      this._custom = false;
+      this._syncOther(true);
+      // Longer moves take a little longer, between 0.6 and 1.2 seconds.
+      var cells = Math.abs(this._value - from) * rate(this.getAttribute('boxes-per-dollar'), 0.1) / (this._boxScale || 1);
+      this._tween(from, this._value, Math.min(1200, 600 + cells * 15));
+    }
+
+    /** Draw the amounts between `from` and `to`, then settle on the real value. */
+    _tween(from, to, duration) {
+      var self = this, startAt = null;
+      if (this._countFrame) cancelAnimationFrame(this._countFrame);
+      if (!window.requestAnimationFrame || reducedMotion() || from === to) {
+        this._countFrame = null;
+        this._update();
+        return;
+      }
       var frame = function (now) {
         if (startAt === null) startAt = now;
         var t = Math.min(1, (now - startAt) / duration);
         var eased = 1 - Math.pow(1 - t, 3);
         if (t < 1) {
-          self._update(Math.round(target * eased));
+          self._update(Math.round(from + (to - from) * eased));
           self._countFrame = requestAnimationFrame(frame);
         } else {
           self._countFrame = null;
@@ -1012,6 +1032,7 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       var el = this._el, self = this;
       var counting = display !== undefined;
       var amount = counting ? display : this.value;
+      this._shown = amount;
       var money = this._money(amount);
       var span = this.max - this.min;
       var onSlider = Math.min(this.max, Math.max(this.min, amount));
