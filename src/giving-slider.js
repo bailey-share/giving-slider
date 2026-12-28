@@ -467,6 +467,30 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
     return num(value, fallback);
   }
 
+  /* Money shorthand: multipliers for "5k", "1.5m", "2bn" and friends. */
+  var SUFFIXES = {
+    k: 1e3, thousand: 1e3, grand: 1e3,
+    m: 1e6, mm: 1e6, mil: 1e6, mill: 1e6, million: 1e6,
+    b: 1e9, bn: 1e9, bil: 1e9, billion: 1e9,
+    t: 1e12, tn: 1e12, trillion: 1e12
+  };
+
+  /** Read a typed amount such as "250", "$2,500", "5k", "1.5 m" or "2bn". Returns null when there's no number. */
+  function parseAmount(text) {
+    var t = String(text || '').toLowerCase().replace(/[\s,$€£_]/g, '');
+    var m = /^(\d*\.?\d*)([a-z]*)/.exec(t);
+    if (!m || !/\d/.test(m[1])) return null;
+    var n = parseFloat(m[1]);
+    var mult = SUFFIXES[m[2]];
+    if (!mult) {
+      // Accept a word still being typed ("1.5 mil" on its way to "million").
+      for (var key in SUFFIXES) {
+        if (m[2] && key.indexOf(m[2]) === 0) { mult = SUFFIXES[key]; break; }
+      }
+    }
+    return Math.round(n * (mult || 1) * 100) / 100;
+  }
+
   function fill(template, vars) {
     return String(template).replace(/\{(\w+)\}/g, function (match, key) {
       return Object.prototype.hasOwnProperty.call(vars, key) ? vars[key] : match;
@@ -609,11 +633,9 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       el.presets.addEventListener('input', function (e) {
         if (!e.target.matches('.other input')) return;
         self._stopCount();
-        var raw = e.target.value.replace(/[^\d.]/g, '');
-        var dot = raw.indexOf('.');
-        if (dot !== -1) raw = raw.slice(0, dot + 1) + raw.slice(dot + 1).replace(/\./g, '').slice(0, 2);
-        var typed = num(raw, 0);
-        self._custom = raw !== '';
+        var typed = parseAmount(e.target.value);
+        self._custom = typed !== null;
+        typed = typed || 0;
         self._capped = typed > self.maxGift;
         self._value = self._custom ? Math.min(typed, self.maxGift) : self._value;
         self._update();
@@ -823,9 +845,10 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
       if (!typing || force) {
         var v = this.value;
         var whole = Math.round(v) === v;
-        input.value = this._custom && v ? new Intl.NumberFormat(this.getAttribute('locale') || undefined, {
-          minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2
-        }).format(v) : '';
+        // Millions and up stay short ("1.5M") so they fit in the button.
+        input.value = this._custom && v ? new Intl.NumberFormat(this.getAttribute('locale') || undefined, v >= 1e6
+          ? { notation: 'compact', maximumFractionDigits: 2 }
+          : { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).format(v) : '';
       }
       var wrap = input.parentNode;
       wrap.classList.toggle('filled', input.value !== '');
